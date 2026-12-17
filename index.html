@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ne">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#050505">
-<title>APEX MOBILE - नेपाल</title>
+<title>APEX MOBILE - NEPAL</title>
 <style>
 html,body{margin:0;height:100%;background:#050505;overflow:hidden;touch-action:none;font-family:Arial,sans-serif}
 canvas{display:block}
@@ -27,13 +27,13 @@ canvas{display:block}
 <div id="msg"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-// ===== सेटिङ =====
-// नक्सा = (2N+1) x (2N+1) ब्लक. N=9 -> 19x19. फोन ढिलो भए N=6 (13x13) गर।
+// ===== SETTINGS =====
+// Map = (2N+1) x (2N+1) blocks. N=9 -> 19x19. If the phone is slow, set N=6 (13x13).
 var N = 9;
 var C = 60, RW = 16;
 var L = (N * 2 + 2) * C;
 
-// ===== दृश्य, क्यामेरा, रेन्डरर =====
+// ===== SCENE, CAMERA, RENDERER =====
 var scene = new THREE.Scene();
 var FOG = 0xb87a45;
 scene.fog = new THREE.Fog(FOG, 40, 180);
@@ -43,7 +43,7 @@ ren.setSize(innerWidth, innerHeight);
 ren.setPixelRatio(1);
 document.body.appendChild(ren.domElement);
 
-// ===== साँझको आकाश =====
+// ===== EVENING SKY =====
 var skyC = document.createElement('canvas');
 skyC.width = 4; skyC.height = 256;
 var sx = skyC.getContext('2d');
@@ -63,18 +63,18 @@ dome.renderOrder = -1;
 dome.frustumCulled = false;
 scene.add(dome);
 
-// ===== बत्ती =====
+// ===== LIGHTING =====
 scene.add(new THREE.HemisphereLight(0xffc88a, 0x1a1a28, 0.9));
 var sun = new THREE.DirectionalLight(0xffa860, 1.0);
 sun.position.set(-80, 60, -40);
 scene.add(sun);
 
-// ===== सानो सहायक =====
+// ===== HELPER FUNCTIONS =====
 var seed = 7;
 function rnd(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
 function pick(a){ return a[Math.floor(rnd() * a.length)]; }
 var dm = new THREE.Object3D();
-// InstancedMesh m को i औं नम्बरमा वस्तु राख्ने
+// Place an object at index i in InstancedMesh m
 function put(m, i, x, y, z, sx, sy, sz, ry){
   dm.position.set(x, y, z);
   dm.rotation.set(0, ry || 0, 0);
@@ -83,12 +83,12 @@ function put(m, i, x, y, z, sx, sy, sz, ry){
   m.setMatrixAt(i, dm.matrix);
 }
 
-// ===== जमिन =====
+// ===== GROUND =====
 var ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshLambertMaterial({ color: 0x3b3a2c }));
 ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
 
-// ===== सडक (एउटै InstancedMesh) =====
+// ===== ROADS (Single InstancedMesh) =====
 var rc = document.createElement('canvas');
 rc.width = 64; rc.height = 128;
 var rx = rc.getContext('2d');
@@ -114,7 +114,7 @@ for (var k = -N - 1; k <= N; k++) {
 roads.frustumCulled = false;
 scene.add(roads);
 
-// ===== घरको पर्खाल (रङ लगाउन मिल्ने सेतो + काठे झ्याल) =====
+// ===== HOUSE WALLS (Tintable white + wooden windows) =====
 function makeWall(){
   var c = document.createElement('canvas');
   c.width = 128; c.height = 128;
@@ -135,7 +135,7 @@ function makeWall(){
       x.fillRect(wx + 4, wy + 17, 22, 2);
     }
   }
- return new THREE.CanvasTexture(c);
+  return new THREE.CanvasTexture(c);
 }
 var wallM = new THREE.MeshLambertMaterial({ map: makeWall() });
 var roofM = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -158,7 +158,7 @@ var slabs = new THREE.InstancedMesh(boxGeo, slabM, nb);
 var houses = new THREE.InstancedMesh(boxGeo, wallM, nb * 4);
 var roofs = new THREE.InstancedMesh(roofGeo, roofM, nb * 4);
 
-// ===== टक्कर जाँच: हरेक ब्लकको आफ्नै सूची =====
+// ===== COLLISION CHECK: Separate list for each block =====
 var grid = {};
 function gkey(i, j){ return (i + N) * 100 + (j + N); }
 
@@ -170,12 +170,12 @@ for (var i = -N; i <= N; i++) {
     put(slabs, si++, bx, 0, bz, C - RW, 0.3, C - RW, 0);
     var arr = [];
     grid[gkey(i, j)] = arr;
-    if (i === 0 && j === 0) continue; // बीचको ब्लक: स्तूप
+    if (i === 0 && j === 0) continue; // Center block: Stupa
     for (var a = -1; a <= 1; a += 2) {
       for (var b = -1; b <= 1; b += 2) {
         var lx = bx + a * 11, lz = bz + b * 11;
         if (rnd() < 0.2) {
-          // खाली ठाउँ: रूख
+          // Empty lot: Trees
           var tn = 1 + Math.floor(rnd() * 3);
           for (var t = 0; t < tn; t++) {
             treeList.push([lx + (rnd() - 0.5) * 14, lz + (rnd() - 0.5) * 14, 0.8 + rnd() * 0.7, pick(leafCols)]);
@@ -199,7 +199,7 @@ houses.count = hi;
 roofs.count = hi;
 [slabs, houses, roofs].forEach(function(m){ m.frustumCulled = false; scene.add(m); });
 
-// ===== रूखहरू (दुई InstancedMesh) =====
+// ===== TREES (Two InstancedMeshes) =====
 var trunkGeo = new THREE.CylinderGeometry(0.25, 0.35, 1, 5);
 trunkGeo.translate(0, 0.5, 0);
 var leafGeo = new THREE.ConeGeometry(1.9, 5, 6);
@@ -217,7 +217,7 @@ leaves.frustumCulled = false;
 scene.add(trunks);
 scene.add(leaves);
 
-// ===== बीचमा सेतो स्तूप =====
+// ===== WHITE STUPA IN THE CENTER =====
 function makeEyes(){
   var c = document.createElement('canvas');
   c.width = 128; c.height = 128;
@@ -274,7 +274,7 @@ for (var s = 0; s < 7; s++) {
 }
 addMesh(new THREE.ConeGeometry(0.5, 1.4, 8), gold, gy + 0.7);
 
-// प्रार्थना झण्डा
+// Prayer flags
 var flags = new THREE.InstancedMesh(
   new THREE.PlaneGeometry(1.1, 0.9),
   new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }),
@@ -300,10 +300,10 @@ var lg = new THREE.BufferGeometry();
 lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lp), 3));
 stupa.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xcccccc })));
 scene.add(stupa);
-// स्तूपसँग ठोक्किने
+// Stupa collision
 grid[gkey(0, 0)].push({ x: 0, z: 0, hw: 9, hd: 9 });
 
-// ===== चोकको बत्ती (दुई draw call) =====
+// ===== STREET LIGHTS (Two draw calls) =====
 var cnt = (2 * N + 2) * (2 * N + 2);
 var poleGeo = new THREE.CylinderGeometry(0.15, 0.2, 9, 6);
 poleGeo.translate(0, 4.5, 0);
@@ -324,7 +324,7 @@ bulbs.frustumCulled = false;
 scene.add(poles);
 scene.add(bulbs);
 
-// ===== पहेँलो ट्याक्सी =====
+// ===== YELLOW TAXI =====
 var carG = new THREE.Group();
 var yel = new THREE.MeshLambertMaterial({ color: 0xf2c230 });
 var blk = new THREE.MeshLambertMaterial({ color: 0x15151a });
@@ -360,7 +360,7 @@ var tailM = new THREE.MeshBasicMaterial({ color: 0xff2020 });
   tl.position.set(x, 0.95, 2.22);
   carG.add(tl);
 });
-// गाडीमुनिको छाया
+// Shadow under the car
 var shC = document.createElement('canvas');
 shC.width = 64; shC.height = 64;
 var shx = shC.getContext('2d');
@@ -375,7 +375,7 @@ shadow.position.y = 0.06;
 carG.add(shadow);
 scene.add(carG);
 
-// ===== हिँड्ने मान्छे (ढाका टोपी सहित) =====
+// ===== WALKING PERSON (with Dhaka Topi) =====
 var guy = new THREE.Group();
 var skinM = new THREE.MeshLambertMaterial({ color: 0xd9a066 });
 var shirtM = new THREE.MeshLambertMaterial({ color: 0x2f6fb5 });
@@ -408,7 +408,7 @@ guy.visible = false;
 scene.add(guy);
 
 var person = { x: 0, z: 0, a: 0, v: 0 };
-var mode = 'car'; // 'car' = गाडीमा, 'walk' = हिँडिरहेको
+var mode = 'car'; // 'car' = driving, 'walk' = walking
 var walkT = 0;
 var nearShown = false;
 var msgEl = document.getElementById('msg');
@@ -421,7 +421,7 @@ function groundY(x, z){
   return (Math.abs(x - bi * C) < 22 && Math.abs(z - bj * C) < 22) ? 0.3 : 0;
 }
 
-// E थिचेपछि: गाडीबाट ओर्लने ya गाडीमा चढ्ने
+// On pressing E: Exit or enter the car
 function toggleCar(){
   if (mode === 'car') {
     car.v = 0;
@@ -435,7 +435,7 @@ function toggleCar(){
   } else {
     var dx = person.x - car.x, dz = person.z - car.z;
     if (dx * dx + dz * dz < 36) { mode = 'car'; guy.visible = false; }
-    else say('गाडी नजिक जाऊ');
+    else say('Move closer to the car');
   }
 }
 
@@ -443,7 +443,7 @@ var car = { x: 30, z: 0, a: 0, v: 0 };
 var keys = { l: 0, r: 0, g: 0, b: 0 };
 cam.position.set(30, 4.6, 9);
 
-// ===== नियन्त्रण =====
+// ===== CONTROLS =====
 function bindBtn(id, key){
   var el = document.getElementById(id);
   el.onpointerdown = function(e){ e.preventDefault(); keys[key] = 1; el.classList.add('on'); };
@@ -476,7 +476,7 @@ function keySet(e, val){
 addEventListener('keydown', function(e){ keySet(e, 1); });
 addEventListener('keyup', function(e){ keySet(e, 0); });
 
-// ===== टक्कर: आफ्नै ब्लकका पर्खाल मात्र जाँच्ने (छिटो) =====
+// ===== COLLISION: Only check walls in the current block (fast) =====
 function hit(x, z, r2){
   r2 = r2 || 4.8;
   var bi = Math.round(x / C), bj = Math.round(z / C);
@@ -491,7 +491,7 @@ function hit(x, z, r2){
   return false;
 }
 
-// ===== मुख्य लुप =====
+// ===== MAIN LOOP =====
 var LIM = N * C + C / 2 + 20;
 var spdEl = document.getElementById('spd');
 var last = performance.now();
@@ -540,7 +540,7 @@ function loop(now){
 
     var cx = person.x - car.x, cz = person.z - car.z;
     var near = (cx * cx + cz * cz < 36);
-    if (near && !nearShown) { say('E थिच्नुहोस्: गाडीमा चढ्न'); nearShown = true; }
+    if (near && !nearShown) { say('Press E: Enter the car'); nearShown = true; }
     if (!near) nearShown = false;
 
     ex = person.x; ez = person.z; ea = person.a;
