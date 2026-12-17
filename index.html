@@ -8,7 +8,7 @@
 <style>
 html,body{margin:0;height:100%;background:#050505;overflow:hidden;touch-action:none;font-family:Arial,sans-serif}
 canvas{display:block}
-#hud{position:fixed;top:10px;left:12px;z-index:5;color:#f0d36d;font-family:monospace;letter-spacing:2px;font-size:13px}
+#hud{position:fixed;top:10px;left:12px;z-index:5;color:#f0d36d;font-family:monospace;letter-spacing:2px;font-size:13px;text-shadow:0 0 6px #000}
 #spd{font-size:30px;font-weight:700}
 .pad{position:fixed;bottom:24px;z-index:5;display:flex;gap:12px}
 #padL{left:16px}
@@ -24,55 +24,110 @@ canvas{display:block}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 var scene = new THREE.Scene();
-scene.background = new THREE.Color(0x07060a);
-scene.fog = new THREE.Fog(0x07060a, 40, 220);
-var cam = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 400);
+var FOG = 0xb87a45;
+scene.fog = new THREE.Fog(FOG, 50, 260);
+var cam = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 700);
 var ren = new THREE.WebGLRenderer({ antialias: true });
 ren.setSize(innerWidth, innerHeight);
 ren.setPixelRatio(Math.min(devicePixelRatio, 2));
 document.body.appendChild(ren.domElement);
-scene.add(new THREE.AmbientLight(0xffe6a8, 0.6));
-var sun = new THREE.DirectionalLight(0xffd27a, 0.7);
-sun.position.set(60, 100, 40);
+var aniso = ren.capabilities.getMaxAnisotropy();
+
+// Sky: a big dome with a sunset colour gradient.
+var skyC = document.createElement('canvas');
+skyC.width = 4; skyC.height = 256;
+var sx = skyC.getContext('2d');
+var sg = sx.createLinearGradient(0, 0, 0, 256);
+sg.addColorStop(0, '#0d1030');
+sg.addColorStop(0.3, '#3b2f55');
+sg.addColorStop(0.46, '#d98f55');
+sg.addColorStop(0.5, '#b87a45');
+sg.addColorStop(1, '#b87a45');
+sx.fillStyle = sg;
+sx.fillRect(0, 0, 4, 256);
+var dome = new THREE.Mesh(new THREE.SphereGeometry(450, 16, 12), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(skyC), side: THREE.BackSide, fog: false }));
+scene.add(dome);
+
+// Lights: warm sky light plus a low sun, so every wall side has a different shade.
+scene.add(new THREE.HemisphereLight(0xffc88a, 0x1a1a28, 0.85));
+var sun = new THREE.DirectionalLight(0xffa860, 1.0);
+sun.position.set(-80, 60, -40);
 scene.add(sun);
 
 var seed = 7;
 function rnd(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
 
-var N = 6, C = 60, RW = 16;
-var g = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshLambertMaterial({ color: 0x0b0b0d }));
-g.rotation.x = -Math.PI / 2;
-scene.add(g);
-
-var roadM = new THREE.MeshLambertMaterial({ color: 0x1b1b1f });
+var N = 5, C = 60, RW = 16;
 var L = (N * 2 + 2) * C;
+
+var ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshLambertMaterial({ color: 0x1a1a1e }));
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+
+// Road texture: asphalt, white edge lines and a yellow dashed centre line.
+var rc = document.createElement('canvas');
+rc.width = 64; rc.height = 128;
+var rx = rc.getContext('2d');
+rx.fillStyle = '#2a2a30';
+rx.fillRect(0, 0, 64, 128);
+rx.fillStyle = '#d8d8d8';
+rx.fillRect(3, 0, 2, 128);
+rx.fillRect(59, 0, 2, 128);
+rx.fillStyle = '#e8b830';
+rx.fillRect(30, 0, 4, 64);
+var roadTex = new THREE.CanvasTexture(rc);
+roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
+roadTex.repeat.set(1, L / 12);
+roadTex.anisotropy = aniso;
+var roadM = new THREE.MeshLambertMaterial({ map: roadTex });
+
 for (var k = -N - 1; k <= N; k++) {
   var p = k * C + C / 2;
   var r1 = new THREE.Mesh(new THREE.PlaneGeometry(RW, L), roadM);
   r1.rotation.x = -Math.PI / 2;
   r1.position.set(p, 0.02, 0);
   scene.add(r1);
-  var r2 = new THREE.Mesh(new THREE.PlaneGeometry(L, RW), roadM);
+  var holder = new THREE.Group();
+  var r2 = new THREE.Mesh(new THREE.PlaneGeometry(RW, L), roadM);
   r2.rotation.x = -Math.PI / 2;
-  r2.position.set(0, 0.02, p);
-  scene.add(r2);
+  holder.add(r2);
+  holder.rotation.y = Math.PI / 2;
+  holder.position.set(0, 0.03, p);
+  scene.add(holder);
 }
 
-var cv = document.createElement('canvas');
-cv.width = 32; cv.height = 32;
-var cx = cv.getContext('2d');
-cx.fillStyle = '#14141a';
-cx.fillRect(0, 0, 32, 32);
-cx.fillStyle = '#d4af37';
-cx.fillRect(9, 9, 14, 14);
-var baseTex = new THREE.CanvasTexture(cv);
-baseTex.wrapS = baseTex.wrapT = THREE.RepeatWrapping;
+// Building wall textures: one for the wall and windows, one for the lit windows.
+function facade(lit){
+  var c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  var x = c.getContext('2d');
+  x.fillStyle = lit ? '#000000' : '#ffffff';
+  x.fillRect(0, 0, 64, 64);
+  for (var r = 0; r < 4; r++) {
+    for (var q = 0; q < 4; q++) {
+      if (!lit) { x.fillStyle = '#2b3340'; }
+      else { x.fillStyle = rnd() < 0.45 ? '#ffd27a' : '#000000'; }
+      x.fillRect(3 + q * 16, 4 + r * 16, 10, 9);
+    }
+  }
+  var t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+var wallTex = facade(false);
+var litTex = facade(true);
 
-var topM = new THREE.MeshLambertMaterial({ color: 0x0f0f13 });
+var topM = new THREE.MeshLambertMaterial({ color: 0x1a1a20 });
+var slabM = new THREE.MeshLambertMaterial({ color: 0x3a3a42 });
+var tints = [0x8a8f9c, 0x9a8a7a, 0x6f7a8a, 0xa89a86, 0x7d6f6a, 0x8f9a8a];
 var walls = [];
 
 for (var i = -N; i <= N; i++) {
   for (var j = -N; j <= N; j++) {
+    var slab = new THREE.Mesh(new THREE.BoxGeometry(C - RW, 0.3, C - RW), slabM);
+    slab.position.set(i * C, 0.15, j * C);
+    scene.add(slab);
+
     var n = 1 + Math.floor(rnd() * 2);
     for (var q = 0; q < n; q++) {
       var w = n === 1 ? 16 + rnd() * 24 : 12 + rnd() * 8;
@@ -80,51 +135,114 @@ for (var i = -N; i <= N; i++) {
       var h = 10 + rnd() * 50;
       var ox = n === 1 ? 0 : (q ? -11 : 11);
       var oz = n === 1 ? 0 : (q ? 11 : -11);
-      var t = baseTex.clone();
-      t.needsUpdate = true;
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(w / 6, h / 6);
-      var side = new THREE.MeshLambertMaterial({ map: t, emissive: 0x443311, emissiveMap: t });
+      var t1 = wallTex.clone();
+      var t2 = litTex.clone();
+      t1.needsUpdate = true;
+      t2.needsUpdate = true;
+      t1.repeat.set(w / 8, h / 8);
+      t2.repeat.set(w / 8, h / 8);
+      var side = new THREE.MeshLambertMaterial({
+        color: tints[Math.floor(rnd() * tints.length)],
+        map: t1,
+        emissive: 0xffffff,
+        emissiveMap: t2,
+        emissiveIntensity: 0.9
+      });
+      var bx = i * C + ox;
+      var bz = j * C + oz;
       var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, topM, topM, side, side]);
-      b.position.set(i * C + ox, h / 2, j * C + oz);
+      b.position.set(bx, 0.3 + h / 2, bz);
       scene.add(b);
-      walls.push({ x: i * C + ox, z: j * C + oz, hw: w / 2, hd: d / 2 });
+      if (h > 34) {
+        var tier = new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, h * 0.25, d * 0.6), topM);
+        tier.position.set(bx, 0.3 + h + h * 0.125, bz);
+        scene.add(tier);
+      }
+      walls.push({ x: bx, z: bz, hw: w / 2, hd: d / 2 });
     }
   }
 }
 
+// Street lights at the corners (InstancedMesh draws many with one call).
+var cnt = (2 * N + 1) * (2 * N + 1);
+var poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.2, 9, 6), new THREE.MeshLambertMaterial({ color: 0x2a2a30 }), cnt);
+var bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.7, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd27a }), cnt);
+var dm = new THREE.Object3D();
+var idx = 0;
+for (var a1 = -N; a1 <= N; a1++) {
+  for (var a2 = -N; a2 <= N; a2++) {
+    var px = a1 * C + C / 2 - 8.5;
+    var pz = a2 * C + C / 2 - 8.5;
+    dm.position.set(px, 4.8, pz);
+    dm.updateMatrix();
+    poles.setMatrixAt(idx, dm.matrix);
+    dm.position.set(px, 9.4, pz);
+    dm.updateMatrix();
+    bulbs.setMatrixAt(idx, dm.matrix);
+    idx++;
+  }
+}
+scene.add(poles);
+scene.add(bulbs);
+
+// The car: a yellow Indian taxi with a black roof.
 var carG = new THREE.Group();
-var body = new THREE.Mesh(new THREE.BoxGeometry(2, 0.8, 4.2), new THREE.MeshLambertMaterial({ color: 0xd4af37 }));
-body.position.y = 0.8;
-var cab = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.7, 2.1), new THREE.MeshLambertMaterial({ color: 0x2a2412 }));
-cab.position.set(0, 1.5, 0.3);
+var yel = new THREE.MeshLambertMaterial({ color: 0xf2c230 });
+var blk = new THREE.MeshLambertMaterial({ color: 0x15151a });
+var glass = new THREE.MeshLambertMaterial({ color: 0x1b2733 });
+var body = new THREE.Mesh(new THREE.BoxGeometry(2, 0.8, 4.4), yel);
+body.position.y = 0.85;
+var cab = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.75, 2.3), glass);
+cab.position.set(0, 1.62, 0.2);
+var roof = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.12, 2.45), blk);
+roof.position.set(0, 2.05, 0.2);
 carG.add(body);
 carG.add(cab);
+carG.add(roof);
+[-2.3, 2.3].forEach(function(z){
+  var bp = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.25, 0.3), blk);
+  bp.position.set(0, 0.5, z);
+  carG.add(bp);
+});
 var wheelM = new THREE.MeshLambertMaterial({ color: 0x050505 });
 [[-1, 1.4], [1, 1.4], [-1, -1.4], [1, -1.4]].forEach(function(s){
-  var wh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.35, 12), wheelM);
+  var wh = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.38, 12), wheelM);
   wh.rotation.z = Math.PI / 2;
-  wh.position.set(s[0], 0.45, s[1]);
+  wh.position.set(s[0], 0.48, s[1]);
   carG.add(wh);
 });
 var headM = new THREE.MeshBasicMaterial({ color: 0xfff2b0 });
 var tailM = new THREE.MeshBasicMaterial({ color: 0xff2020 });
-[-0.6, 0.6].forEach(function(x){
-  var hl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 0.1), headM);
-  hl.position.set(x, 0.9, -2.15);
+[-0.65, 0.65].forEach(function(x){
+  var hl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.1), headM);
+  hl.position.set(x, 0.95, -2.22);
   carG.add(hl);
-  var tl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 0.1), tailM);
-  tl.position.set(x, 0.9, 2.15);
+  var tl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.1), tailM);
+  tl.position.set(x, 0.95, 2.22);
   carG.add(tl);
 });
-var lamp = new THREE.PointLight(0xffd27a, 0.9, 30);
-lamp.position.set(0, 1.5, -3);
+var lamp = new THREE.PointLight(0xffd27a, 1.0, 35);
+lamp.position.set(0, 1.6, -3.5);
 carG.add(lamp);
+
+// Soft shadow under the car.
+var shC = document.createElement('canvas');
+shC.width = 64; shC.height = 64;
+var shx = shC.getContext('2d');
+var shg = shx.createRadialGradient(32, 32, 4, 32, 32, 32);
+shg.addColorStop(0, 'rgba(0,0,0,0.7)');
+shg.addColorStop(1, 'rgba(0,0,0,0)');
+shx.fillStyle = shg;
+shx.fillRect(0, 0, 64, 64);
+var shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shC), transparent: true, depthWrite: false }));
+shadow.rotation.x = -Math.PI / 2;
+shadow.position.y = 0.06;
+carG.add(shadow);
 scene.add(carG);
 
 var car = { x: 30, z: 0, a: 0, v: 0 };
 var keys = { l: 0, r: 0, g: 0, b: 0 };
-cam.position.set(30, 5, 9);
+cam.position.set(30, 4.6, 9);
 
 function bindBtn(id, key){
   var el = document.getElementById(id);
@@ -160,6 +278,7 @@ function hit(x, z){
   return false;
 }
 
+var LIM = N * C + C / 2 + 20;
 var spdEl = document.getElementById('spd');
 var last = performance.now();
 function loop(now){
@@ -176,18 +295,22 @@ function loop(now){
   var nx = car.x - Math.sin(car.a) * car.v * dt;
   var nz = car.z - Math.cos(car.a) * car.v * dt;
   if (hit(nx, nz)) { car.v *= -0.3; }
-  else { car.x = Math.max(-410, Math.min(410, nx)); car.z = Math.max(-410, Math.min(410, nz)); }
+  else { car.x = Math.max(-LIM, Math.min(LIM, nx)); car.z = Math.max(-LIM, Math.min(LIM, nz)); }
 
   carG.position.set(car.x, 0, car.z);
   carG.rotation.y = car.a;
 
-  var tx = car.x + Math.sin(car.a) * 9;
-  var tz = car.z + Math.cos(car.a) * 9;
+  var tx = car.x + Math.sin(car.a) * 9.5;
+  var tz = car.z + Math.cos(car.a) * 9.5;
   var f = Math.min(1, dt * 4);
   cam.position.x += (tx - cam.position.x) * f;
-  cam.position.y += (4.6 - cam.position.y) * f;
+  cam.position.y += (4.4 - cam.position.y) * f;
   cam.position.z += (tz - cam.position.z) * f;
-  cam.lookAt(car.x - Math.sin(car.a) * 5, 1.6, car.z - Math.cos(car.a) * 5);
+  cam.lookAt(car.x - Math.sin(car.a) * 6, 1.8, car.z - Math.cos(car.a) * 6);
+
+  cam.fov = 62 + Math.min(1, Math.abs(car.v) / 36) * 14;
+  cam.updateProjectionMatrix();
+  dome.position.copy(cam.position);
 
   spdEl.textContent = Math.round(Math.abs(car.v) * 3.6) + ' km/h';
   ren.render(scene, cam);
