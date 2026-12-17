@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ne">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#050505">
-<title>APEX MOBILE</title>
+<title>APEX MOBILE - नेपाल</title>
 <style>
 html,body{margin:0;height:100%;background:#050505;overflow:hidden;touch-action:none;font-family:Arial,sans-serif}
 canvas{display:block}
@@ -18,22 +18,28 @@ canvas{display:block}
 </style>
 </head>
 <body>
-<div id="hud">APEX MOBILE<div id="spd">0 km/h</div></div>
+<div id="hud">APEX MOBILE &middot; NEPAL<div id="spd">0 km/h</div></div>
 <div class="pad" id="padL"><div class="b" id="bl">&#9664;</div><div class="b" id="br">&#9654;</div></div>
 <div class="pad" id="padR"><div class="b" id="bb">&#9632;</div><div class="b" id="bg">&#9650;</div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+// ===== सेटिङ =====
+// नक्सा = (2N+1) x (2N+1) ब्लक. N=9 -> 19x19. फोन ढिलो भए N=6 (13x13) गर।
+var N = 9;
+var C = 60, RW = 16;
+var L = (N * 2 + 2) * C;
+
+// ===== दृश्य, क्यामेरा, रेन्डरर =====
 var scene = new THREE.Scene();
 var FOG = 0xb87a45;
-scene.fog = new THREE.Fog(FOG, 50, 260);
-var cam = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 700);
-var ren = new THREE.WebGLRenderer({ antialias: true });
+scene.fog = new THREE.Fog(FOG, 40, 180);
+var cam = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 300);
+var ren = new THREE.WebGLRenderer({ antialias: false });
 ren.setSize(innerWidth, innerHeight);
-ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+ren.setPixelRatio(1);
 document.body.appendChild(ren.domElement);
-var aniso = ren.capabilities.getMaxAnisotropy();
 
-// Sky: a big dome with a sunset colour gradient.
+// ===== साँझको आकाश =====
 var skyC = document.createElement('canvas');
 skyC.width = 4; skyC.height = 256;
 var sx = skyC.getContext('2d');
@@ -45,26 +51,40 @@ sg.addColorStop(0.5, '#b87a45');
 sg.addColorStop(1, '#b87a45');
 sx.fillStyle = sg;
 sx.fillRect(0, 0, 4, 256);
-var dome = new THREE.Mesh(new THREE.SphereGeometry(450, 16, 12), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(skyC), side: THREE.BackSide, fog: false }));
+var dome = new THREE.Mesh(
+  new THREE.SphereGeometry(250, 16, 12),
+  new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(skyC), side: THREE.BackSide, fog: false, depthWrite: false })
+);
+dome.renderOrder = -1;
+dome.frustumCulled = false;
 scene.add(dome);
 
-// Lights: warm sky light plus a low sun, so every wall side has a different shade.
-scene.add(new THREE.HemisphereLight(0xffc88a, 0x1a1a28, 0.85));
+// ===== बत्ती =====
+scene.add(new THREE.HemisphereLight(0xffc88a, 0x1a1a28, 0.9));
 var sun = new THREE.DirectionalLight(0xffa860, 1.0);
 sun.position.set(-80, 60, -40);
 scene.add(sun);
 
+// ===== सानो सहायक =====
 var seed = 7;
 function rnd(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+function pick(a){ return a[Math.floor(rnd() * a.length)]; }
+var dm = new THREE.Object3D();
+// InstancedMesh m को i औं नम्बरमा वस्तु राख्ने
+function put(m, i, x, y, z, sx, sy, sz, ry){
+  dm.position.set(x, y, z);
+  dm.rotation.set(0, ry || 0, 0);
+  dm.scale.set(sx, sy, sz);
+  dm.updateMatrix();
+  m.setMatrixAt(i, dm.matrix);
+}
 
-var N = 5, C = 60, RW = 16;
-var L = (N * 2 + 2) * C;
-
-var ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshLambertMaterial({ color: 0x1a1a1e }));
+// ===== जमिन =====
+var ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshLambertMaterial({ color: 0x3b3a2c }));
 ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
 
-// Road texture: asphalt, white edge lines and a yellow dashed centre line.
+// ===== सडक (एउटै InstancedMesh) =====
 var rc = document.createElement('canvas');
 rc.width = 64; rc.height = 128;
 var rx = rc.getContext('2d');
@@ -78,114 +98,229 @@ rx.fillRect(30, 0, 4, 64);
 var roadTex = new THREE.CanvasTexture(rc);
 roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
 roadTex.repeat.set(1, L / 12);
-roadTex.anisotropy = aniso;
-var roadM = new THREE.MeshLambertMaterial({ map: roadTex });
-
+var roadGeo = new THREE.PlaneGeometry(RW, L);
+roadGeo.rotateX(-Math.PI / 2);
+var roads = new THREE.InstancedMesh(roadGeo, new THREE.MeshLambertMaterial({ map: roadTex }), (N * 2 + 2) * 2);
+var ri = 0;
 for (var k = -N - 1; k <= N; k++) {
   var p = k * C + C / 2;
-  var r1 = new THREE.Mesh(new THREE.PlaneGeometry(RW, L), roadM);
-  r1.rotation.x = -Math.PI / 2;
-  r1.position.set(p, 0.02, 0);
-  scene.add(r1);
-  var holder = new THREE.Group();
-  var r2 = new THREE.Mesh(new THREE.PlaneGeometry(RW, L), roadM);
-  r2.rotation.x = -Math.PI / 2;
-  holder.add(r2);
-  holder.rotation.y = Math.PI / 2;
-  holder.position.set(0, 0.03, p);
-  scene.add(holder);
+  put(roads, ri++, p, 0.02, 0, 1, 1, 1, 0);
+  put(roads, ri++, 0, 0.03, p, 1, 1, 1, Math.PI / 2);
 }
+roads.frustumCulled = false;
+scene.add(roads);
 
-// Building wall textures: one for the wall and windows, one for the lit windows.
-function facade(lit){
+// ===== घरको पर्खाल (रङ लगाउन मिल्ने सेतो + काठे झ्याल) =====
+function makeWall(){
   var c = document.createElement('canvas');
-  c.width = 64; c.height = 64;
+  c.width = 128; c.height = 128;
   var x = c.getContext('2d');
-  x.fillStyle = lit ? '#000000' : '#ffffff';
-  x.fillRect(0, 0, 64, 64);
-  for (var r = 0; r < 4; r++) {
-    for (var q = 0; q < 4; q++) {
-      if (!lit) { x.fillStyle = '#2b3340'; }
-      else { x.fillStyle = rnd() < 0.45 ? '#ffd27a' : '#000000'; }
-      x.fillRect(3 + q * 16, 4 + r * 16, 10, 9);
+  x.fillStyle = '#ffffff';
+  x.fillRect(0, 0, 128, 128);
+  x.fillStyle = '#d8d0c4';
+  x.fillRect(0, 118, 128, 10);
+  for (var r = 0; r < 2; r++) {
+    for (var q = 0; q < 2; q++) {
+      var wx = 17 + q * 64, wy = 12 + r * 58;
+      x.fillStyle = '#6b3a1e';
+      x.fillRect(wx, wy, 30, 36);
+      x.fillStyle = '#22262e';
+      x.fillRect(wx + 4, wy + 4, 22, 28);
+      x.fillStyle = '#6b3a1e';
+      x.fillRect(wx + 14, wy + 4, 2, 28);
+      x.fillRect(wx + 4, wy + 17, 22, 2);
     }
   }
-  var t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
+  return new THREE.CanvasTexture(c);
 }
-var wallTex = facade(false);
-var litTex = facade(true);
+var wallM = new THREE.MeshLambertMaterial({ map: makeWall() });
+var roofM = new THREE.MeshLambertMaterial({ color: 0xffffff });
+var trunkM = new THREE.MeshLambertMaterial({ color: 0x5a3a22 });
+var leafM = new THREE.MeshLambertMaterial({ color: 0xffffff });
+var slabM = new THREE.MeshLambertMaterial({ color: 0x4a4a40 });
 
-var topM = new THREE.MeshLambertMaterial({ color: 0x1a1a20 });
-var slabM = new THREE.MeshLambertMaterial({ color: 0x3a3a42 });
-var tints = [0x8a8f9c, 0x9a8a7a, 0x6f7a8a, 0xa89a86, 0x7d6f6a, 0x8f9a8a];
-var walls = [];
+var boxGeo = new THREE.BoxGeometry(1, 1, 1);
+boxGeo.translate(0, 0.5, 0);
+var roofGeo = new THREE.ConeGeometry(0.7071, 1, 4);
+roofGeo.rotateY(Math.PI / 4);
+roofGeo.translate(0, 0.5, 0);
 
+var wallCols = [0xe8a0a0, 0xf0d070, 0x7fb0d8, 0x8fc08a, 0xe89a5a, 0xe8e0d0, 0xc9573f, 0xb59ad0].map(function(h){ return new THREE.Color(h); });
+var roofCols = [0x8a8f94, 0xa0a5aa, 0xb5532f, 0x9c4a2c, 0x4f6f8f].map(function(h){ return new THREE.Color(h); });
+var leafCols = [0x2f5a2a, 0x3a6b30, 0x4a7a38, 0x2a4f3a].map(function(h){ return new THREE.Color(h); });
+
+var nb = (2 * N + 1) * (2 * N + 1);
+var slabs = new THREE.InstancedMesh(boxGeo, slabM, nb);
+var houses = new THREE.InstancedMesh(boxGeo, wallM, nb * 4);
+var roofs = new THREE.InstancedMesh(roofGeo, roofM, nb * 4);
+
+// ===== टक्कर जाँच: हरेक ब्लकको आफ्नै सूची =====
+var grid = {};
+function gkey(i, j){ return (i + N) * 100 + (j + N); }
+
+var treeList = [];
+var si = 0, hi = 0;
 for (var i = -N; i <= N; i++) {
   for (var j = -N; j <= N; j++) {
-    var slab = new THREE.Mesh(new THREE.BoxGeometry(C - RW, 0.3, C - RW), slabM);
-    slab.position.set(i * C, 0.15, j * C);
-    scene.add(slab);
-
-    var n = 1 + Math.floor(rnd() * 2);
-    for (var q = 0; q < n; q++) {
-      var w = n === 1 ? 16 + rnd() * 24 : 12 + rnd() * 8;
-      var d = n === 1 ? 16 + rnd() * 24 : 12 + rnd() * 8;
-      var h = 10 + rnd() * 50;
-      var ox = n === 1 ? 0 : (q ? -11 : 11);
-      var oz = n === 1 ? 0 : (q ? 11 : -11);
-      var t1 = wallTex.clone();
-      var t2 = litTex.clone();
-      t1.needsUpdate = true;
-      t2.needsUpdate = true;
-      t1.repeat.set(w / 8, h / 8);
-      t2.repeat.set(w / 8, h / 8);
-      var side = new THREE.MeshLambertMaterial({
-        color: tints[Math.floor(rnd() * tints.length)],
-        map: t1,
-        emissive: 0xffffff,
-        emissiveMap: t2,
-        emissiveIntensity: 0.9
-      });
-      var bx = i * C + ox;
-      var bz = j * C + oz;
-      var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, topM, topM, side, side]);
-      b.position.set(bx, 0.3 + h / 2, bz);
-      scene.add(b);
-      if (h > 34) {
-        var tier = new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, h * 0.25, d * 0.6), topM);
-        tier.position.set(bx, 0.3 + h + h * 0.125, bz);
-        scene.add(tier);
+    var bx = i * C, bz = j * C;
+    put(slabs, si++, bx, 0, bz, C - RW, 0.3, C - RW, 0);
+    var arr = [];
+    grid[gkey(i, j)] = arr;
+    if (i === 0 && j === 0) continue; // बीचको ब्लक: स्तूप
+    for (var a = -1; a <= 1; a += 2) {
+      for (var b = -1; b <= 1; b += 2) {
+        var lx = bx + a * 11, lz = bz + b * 11;
+        if (rnd() < 0.2) {
+          // खाली ठाउँ: रूख
+          var tn = 1 + Math.floor(rnd() * 3);
+          for (var t = 0; t < tn; t++) {
+            treeList.push([lx + (rnd() - 0.5) * 14, lz + (rnd() - 0.5) * 14, 0.8 + rnd() * 0.7, pick(leafCols)]);
+          }
+          continue;
+        }
+        var w = 8 + rnd() * 5, d = 8 + rnd() * 5, h = 6 + rnd() * 6;
+        var hx = lx + (rnd() - 0.5) * 2, hz = lz + (rnd() - 0.5) * 2;
+        put(houses, hi, hx, 0.3, hz, w, h, d, 0);
+        houses.setColorAt(hi, pick(wallCols));
+        var rh = 2.5 + rnd() * 2.5;
+        put(roofs, hi, hx, 0.3 + h, hz, w + 1.6, rh, d + 1.6, 0);
+        roofs.setColorAt(hi, pick(roofCols));
+        arr.push({ x: hx, z: hz, hw: w / 2, hd: d / 2 });
+        hi++;
       }
-      walls.push({ x: bx, z: bz, hw: w / 2, hd: d / 2 });
     }
   }
 }
+houses.count = hi;
+roofs.count = hi;
+[slabs, houses, roofs].forEach(function(m){ m.frustumCulled = false; scene.add(m); });
 
-// Street lights at the corners (InstancedMesh draws many with one call).
-var cnt = (2 * N + 1) * (2 * N + 1);
-var poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.2, 9, 6), new THREE.MeshLambertMaterial({ color: 0x2a2a30 }), cnt);
-var bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.7, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd27a }), cnt);
-var dm = new THREE.Object3D();
+// ===== रूखहरू (दुई InstancedMesh) =====
+var trunkGeo = new THREE.CylinderGeometry(0.25, 0.35, 1, 5);
+trunkGeo.translate(0, 0.5, 0);
+var leafGeo = new THREE.ConeGeometry(1.9, 5, 6);
+leafGeo.translate(0, 2.5, 0);
+var trunks = new THREE.InstancedMesh(trunkGeo, trunkM, Math.max(1, treeList.length));
+var leaves = new THREE.InstancedMesh(leafGeo, leafM, Math.max(1, treeList.length));
+for (var ti = 0; ti < treeList.length; ti++) {
+  var tr = treeList[ti];
+  put(trunks, ti, tr[0], 0.3, tr[1], tr[2], 2.4 * tr[2], tr[2], 0);
+  put(leaves, ti, tr[0], 0.3 + 1.6 * tr[2], tr[1], tr[2], tr[2], tr[2], 0);
+  leaves.setColorAt(ti, tr[3]);
+}
+trunks.frustumCulled = false;
+leaves.frustumCulled = false;
+scene.add(trunks);
+scene.add(leaves);
+
+// ===== बीचमा सेतो स्तूप =====
+function makeEyes(){
+  var c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  var x = c.getContext('2d');
+  x.fillStyle = '#f4f0e6';
+  x.fillRect(0, 0, 128, 128);
+  [36, 92].forEach(function(ex){
+    x.fillStyle = '#ffffff';
+    x.strokeStyle = '#111111';
+    x.lineWidth = 3;
+    x.beginPath();
+    x.ellipse(ex, 76, 20, 9, 0, 0, Math.PI * 2);
+    x.fill();
+    x.stroke();
+    x.fillStyle = '#1e4fd8';
+    x.beginPath();
+    x.arc(ex, 76, 7, 0, Math.PI * 2);
+    x.fill();
+  });
+  x.fillStyle = '#c0392b';
+  x.beginPath();
+  x.arc(64, 52, 4, 0, Math.PI * 2);
+  x.fill();
+  x.strokeStyle = '#d4af37';
+  x.lineWidth = 4;
+  x.beginPath();
+  x.moveTo(64, 66);
+  x.lineTo(64, 102);
+  x.lineTo(56, 108);
+  x.stroke();
+  return new THREE.CanvasTexture(c);
+}
+var stupa = new THREE.Group();
+stupa.position.set(0, 0.3, 0);
+var white = new THREE.MeshLambertMaterial({ color: 0xf2efe8 });
+var gold = new THREE.MeshLambertMaterial({ color: 0xd4af37 });
+function addMesh(geo, mat, y){
+  var m = new THREE.Mesh(geo, mat);
+  m.position.y = y;
+  stupa.add(m);
+  return m;
+}
+addMesh(new THREE.BoxGeometry(18, 1, 18), white, 0.5);
+addMesh(new THREE.BoxGeometry(14, 1, 14), white, 1.5);
+addMesh(new THREE.BoxGeometry(10, 1, 10), white, 2.5);
+addMesh(new THREE.SphereGeometry(4.5, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), white, 3);
+var eyesM = new THREE.MeshLambertMaterial({ map: makeEyes() });
+addMesh(new THREE.BoxGeometry(3.2, 3.2, 3.2), [eyesM, eyesM, gold, gold, eyesM, eyesM], 9.1);
+var gy = 10.7;
+for (var s = 0; s < 7; s++) {
+  var rr = 1.5 - s * 0.13;
+  addMesh(new THREE.CylinderGeometry(rr * 0.85, rr, 0.7, 12), gold, gy + 0.35);
+  gy += 0.7;
+}
+addMesh(new THREE.ConeGeometry(0.5, 1.4, 8), gold, gy + 0.7);
+
+// प्रार्थना झण्डा
+var flags = new THREE.InstancedMesh(
+  new THREE.PlaneGeometry(1.1, 0.9),
+  new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }),
+  40
+);
+var fcol = [0x2a6fd6, 0xf5f5f5, 0xd23a2a, 0x2f9a4a, 0xf0c030].map(function(h){ return new THREE.Color(h); });
+var topY = 16.5;
+var ends = [[15, 15], [-15, 15], [15, -15], [-15, -15]];
+var fi = 0, lp = [];
+ends.forEach(function(e){
+  lp.push(0, topY, 0, e[0], 1.5, e[1]);
+  for (var q = 1; q <= 10; q++) {
+    var u = q / 11;
+    var fy = topY + (1.5 - topY) * u - Math.sin(Math.PI * u) * 0.9 - 0.45;
+    put(flags, fi, e[0] * u, fy, e[1] * u, 1, 1, 1, -Math.atan2(e[1], e[0]));
+    flags.setColorAt(fi, fcol[fi % 5]);
+    fi++;
+  }
+});
+flags.frustumCulled = false;
+stupa.add(flags);
+var lg = new THREE.BufferGeometry();
+lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lp), 3));
+stupa.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xcccccc })));
+scene.add(stupa);
+// स्तूपसँग ठोक्किने
+grid[gkey(0, 0)].push({ x: 0, z: 0, hw: 9, hd: 9 });
+
+// ===== चोकको बत्ती (दुई draw call) =====
+var cnt = (2 * N + 2) * (2 * N + 2);
+var poleGeo = new THREE.CylinderGeometry(0.15, 0.2, 9, 6);
+poleGeo.translate(0, 4.5, 0);
+var poles = new THREE.InstancedMesh(poleGeo, new THREE.MeshLambertMaterial({ color: 0x2a2a30 }), cnt);
+var bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.7, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffd27a }), cnt);
 var idx = 0;
-for (var a1 = -N; a1 <= N; a1++) {
-  for (var a2 = -N; a2 <= N; a2++) {
+for (var a1 = -N - 1; a1 <= N; a1++) {
+  for (var a2 = -N - 1; a2 <= N; a2++) {
     var px = a1 * C + C / 2 - 8.5;
     var pz = a2 * C + C / 2 - 8.5;
-    dm.position.set(px, 4.8, pz);
-    dm.updateMatrix();
-    poles.setMatrixAt(idx, dm.matrix);
-    dm.position.set(px, 9.4, pz);
-    dm.updateMatrix();
-    bulbs.setMatrixAt(idx, dm.matrix);
+    put(poles, idx, px, 0, pz, 1, 1, 1, 0);
+    put(bulbs, idx, px, 9.4, pz, 1, 1, 1, 0);
     idx++;
   }
 }
+poles.frustumCulled = false;
+bulbs.frustumCulled = false;
 scene.add(poles);
 scene.add(bulbs);
 
-// The car: a yellow Indian taxi with a black roof.
+// ===== पहेँलो ट्याक्सी =====
 var carG = new THREE.Group();
 var yel = new THREE.MeshLambertMaterial({ color: 0xf2c230 });
 var blk = new THREE.MeshLambertMaterial({ color: 0x15151a });
@@ -206,7 +341,7 @@ carG.add(roof);
 });
 var wheelM = new THREE.MeshLambertMaterial({ color: 0x050505 });
 [[-1, 1.4], [1, 1.4], [-1, -1.4], [1, -1.4]].forEach(function(s){
-  var wh = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.38, 12), wheelM);
+  var wh = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.38, 10), wheelM);
   wh.rotation.z = Math.PI / 2;
   wh.position.set(s[0], 0.48, s[1]);
   carG.add(wh);
@@ -221,11 +356,7 @@ var tailM = new THREE.MeshBasicMaterial({ color: 0xff2020 });
   tl.position.set(x, 0.95, 2.22);
   carG.add(tl);
 });
-var lamp = new THREE.PointLight(0xffd27a, 1.0, 35);
-lamp.position.set(0, 1.6, -3.5);
-carG.add(lamp);
-
-// Soft shadow under the car.
+// गाडीमुनिको छाया
 var shC = document.createElement('canvas');
 shC.width = 64; shC.height = 64;
 var shx = shC.getContext('2d');
@@ -244,6 +375,7 @@ var car = { x: 30, z: 0, a: 0, v: 0 };
 var keys = { l: 0, r: 0, g: 0, b: 0 };
 cam.position.set(30, 4.6, 9);
 
+// ===== नियन्त्रण =====
 function bindBtn(id, key){
   var el = document.getElementById(id);
   el.onpointerdown = function(e){ e.preventDefault(); keys[key] = 1; el.classList.add('on'); };
@@ -268,9 +400,13 @@ function keySet(e, val){
 addEventListener('keydown', function(e){ keySet(e, 1); });
 addEventListener('keyup', function(e){ keySet(e, 0); });
 
+// ===== टक्कर: आफ्नै ब्लकका पर्खाल मात्र जाँच्ने (छिटो) =====
 function hit(x, z){
-  for (var m = 0; m < walls.length; m++) {
-    var wl = walls[m];
+  var bi = Math.round(x / C), bj = Math.round(z / C);
+  var arr = grid[gkey(bi, bj)];
+  if (!arr) return false;
+  for (var m = 0; m < arr.length; m++) {
+    var wl = arr[m];
     var dx = Math.max(Math.abs(x - wl.x) - wl.hw, 0);
     var dz = Math.max(Math.abs(z - wl.z) - wl.hd, 0);
     if (dx * dx + dz * dz < 4.8) return true;
@@ -278,6 +414,7 @@ function hit(x, z){
   return false;
 }
 
+// ===== मुख्य लुप =====
 var LIM = N * C + C / 2 + 20;
 var spdEl = document.getElementById('spd');
 var last = performance.now();
