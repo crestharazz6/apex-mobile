@@ -406,6 +406,95 @@ guy.add(legL); guy.add(legR); guy.add(armL); guy.add(armR);
 guy.scale.setScalar(0.85);
 guy.visible = false;
 scene.add(guy);
+// ===== TRAFFIC CARS (InstancedMesh) =====
+var TRAFFIC_COUNT = Math.min(36, (N * 2 + 2) * 2);
+var tBodyGeo = new THREE.BoxGeometry(1.95, 0.8, 4.2);
+tBodyGeo.translate(0, 0.85, 0);
+var tCabGeo = new THREE.BoxGeometry(1.7, 0.7, 2.1);
+tCabGeo.translate(0, 1.58, 0.15);
+var tBodyM = new THREE.MeshLambertMaterial({ color: 0xffffff });
+var tCabM = new THREE.MeshLambertMaterial({ color: 0x1b2733 });
+var tBodies = new THREE.InstancedMesh(tBodyGeo, tBodyM, TRAFFIC_COUNT);
+var tCabs = new THREE.InstancedMesh(tCabGeo, tCabM, TRAFFIC_COUNT);
+tBodies.frustumCulled = false;
+tCabs.frustumCulled = false;
+scene.add(tBodies);
+scene.add(tCabs);
+
+var trafficCols = [0xd94b38, 0x3b82c4, 0x42a85f, 0xe08b36, 0x9b6bc4, 0xd8dce0].map(function(h){ return new THREE.Color(h); });
+var roadLines = [];
+for (var rk = -N - 1; rk <= N; rk++) {
+  roadLines.push(rk * C + C / 2);
+}
+
+var traffic = [];
+for (var ti2 = 0; ti2 < TRAFFIC_COUNT; ti2++) {
+  var horiz = (ti2 % 2 === 0);
+  var dir = (rnd() < 0.5) ? 1 : -1;
+  var laneCenter = pick(roadLines);
+  var laneOffset = dir * 3.6;
+  var posAlong = (rnd() * 2 - 1) * (N * C);
+  var tx0 = horiz ? posAlong : (laneCenter + laneOffset);
+  var tz0 = horiz ? (laneCenter - laneOffset) : posAlong;
+  var yaw = horiz ? (dir > 0 ? -Math.PI / 2 : Math.PI / 2) : (dir > 0 ? 0 : Math.PI);
+  var col = pick(trafficCols);
+  tBodies.setColorAt(ti2, col);
+  traffic.push({
+    x: tx0,
+    z: tz0,
+    horiz: horiz,
+    dir: dir,
+    a: yaw,
+    speed: 7 + rnd() * 6,
+    baseSpeed: 7 + rnd() * 6
+  });
+}
+
+// ===== WALKING PEDESTRIANS (InstancedMesh) =====
+var PED_COUNT = Math.min(48, (2 * N + 1) * 2);
+var pBodyGeo = new THREE.BoxGeometry(0.62, 1.45, 0.36);
+pBodyGeo.translate(0, 0.95, 0);
+var pHeadGeo = new THREE.SphereGeometry(0.22, 8, 6);
+pHeadGeo.translate(0, 1.88, 0);
+var pTopiGeo = new THREE.CylinderGeometry(0.18, 0.21, 0.18, 8);
+pTopiGeo.translate(0, 2.1, 0);
+var pBodyM = new THREE.MeshLambertMaterial({ color: 0xffffff });
+var pHeadM = new THREE.MeshLambertMaterial({ color: 0xd9a066 });
+var pTopiM = new THREE.MeshLambertMaterial({ color: 0x6e3b8f });
+var pBodies = new THREE.InstancedMesh(pBodyGeo, pBodyM, PED_COUNT);
+var pHeads = new THREE.InstancedMesh(pHeadGeo, pHeadM, PED_COUNT);
+var pTopis = new THREE.InstancedMesh(pTopiGeo, pTopiM, PED_COUNT);
+pBodies.frustumCulled = false;
+pHeads.frustumCulled = false;
+pTopis.frustumCulled = false;
+scene.add(pBodies);
+scene.add(pHeads);
+scene.add(pTopis);
+
+var shirtCols = [0x2f6fb5, 0xc94a38, 0x3b8c52, 0xd49b27, 0x7b52ab, 0x3a96a8].map(function(h){ return new THREE.Color(h); });
+var peds = [];
+for (var pi = 0; pi < PED_COUNT; pi++) {
+  var bi = Math.floor(rnd() * (2 * N + 1)) - N;
+  var bj = Math.floor(rnd() * (2 * N + 1)) - N;
+  if (bi === 0 && bj === 0) bi = 1;
+  var edgeSide = Math.floor(rnd() * 4);
+  var along = (rnd() - 0.5) * (C - RW - 4);
+  var px0 = bi * C, pz0 = bj * C;
+  if (edgeSide === 0) { px0 += along; pz0 += (C - RW) / 2 - 1.2; }
+  else if (edgeSide === 1) { px0 += along; pz0 -= (C - RW) / 2 - 1.2; }
+  else if (edgeSide === 2) { px0 += (C - RW) / 2 - 1.2; pz0 += along; }
+  else { px0 -= (C - RW) / 2 - 1.2; pz0 += along; }
+  var ang = rnd() * Math.PI * 2;
+  pBodies.setColorAt(pi, pick(shirtCols));
+  peds.push({
+    x: px0,
+    z: pz0,
+    a: ang,
+    speed: 1.4 + rnd() * 1.1,
+    turnTimer: 1.5 + rnd() * 3.5,
+    phase: rnd() * Math.PI * 2
+  });
+}
 
 var person = { x: 0, z: 0, a: 0, v: 0 };
 var mode = 'car'; // 'car' = driving, 'walk' = walking
@@ -435,7 +524,7 @@ function toggleCar(){
   } else {
     var dx = person.x - car.x, dz = person.z - car.z;
     if (dx * dx + dz * dz < 36) { mode = 'car'; guy.visible = false; }
-    else say('Move closer to the car');
+    else say('गाडी नजिक जाऊ');
   }
 }
 
@@ -540,7 +629,7 @@ function loop(now){
 
     var cx = person.x - car.x, cz = person.z - car.z;
     var near = (cx * cx + cz * cz < 36);
-    if (near && !nearShown) { say('Press E: Enter the car'); nearShown = true; }
+    if (near && !nearShown) { say('E थिच्नुहोस्: गाडीमा चढ्न'); nearShown = true; }
     if (!near) nearShown = false;
 
     ex = person.x; ez = person.z; ea = person.a;
@@ -548,6 +637,75 @@ function loop(now){
     shown = Math.abs(sp);
     cam.fov = 62;
   }
+
+  // Update traffic cars
+  for (var tIdx = 0; tIdx < TRAFFIC_COUNT; tIdx++) {
+    var tc = traffic[tIdx];
+    var dxCar = tc.x - car.x, dzCar = tc.z - car.z;
+    var nearPlayerCar = (dxCar * dxCar + dzCar * dzCar < 42);
+    var targetSp = nearPlayerCar ? 0 : tc.baseSpeed;
+    tc.speed += (targetSp - tc.speed) * Math.min(1, dt * 5);
+
+    if (tc.horiz) {
+      tc.x += tc.dir * tc.speed * dt;
+      if (Math.abs(tc.x) > LIM) {
+        tc.x = -Math.sign(tc.x) * (N * C);
+        if (Math.random() < 0.35) {
+          tc.horiz = false;
+          var perpLane = pick(roadLines);
+          tc.dir = Math.random() < 0.5 ? 1 : -1;
+          tc.x = perpLane + tc.dir * 3.6;
+          tc.z = -tc.dir * (N * C);
+          tc.a = tc.dir > 0 ? 0 : Math.PI;
+        }
+      }
+    } else {
+      tc.z += tc.dir * tc.speed * dt;
+      if (Math.abs(tc.z) > LIM) {
+        tc.z = -Math.sign(tc.z) * (N * C);
+        if (Math.random() < 0.35) {
+          tc.horiz = true;
+          var perpRoad = pick(roadLines);
+          tc.dir = Math.random() < 0.5 ? 1 : -1;
+          tc.z = perpRoad - tc.dir * 3.6;
+          tc.x = -tc.dir * (N * C);
+          tc.a = tc.dir > 0 ? -Math.PI / 2 : Math.PI / 2;
+        }
+      }
+    }
+    put(tBodies, tIdx, tc.x, 0, tc.z, 1, 1, 1, tc.a);
+    put(tCabs, tIdx, tc.x, 0, tc.z, 1, 1, 1, tc.a);
+  }
+  tBodies.instanceMatrix.needsUpdate = true;
+  tCabs.instanceMatrix.needsUpdate = true;
+
+  // Update walking pedestrians
+  for (var pIdx = 0; pIdx < PED_COUNT; pIdx++) {
+    var pd = peds[pIdx];
+    pd.turnTimer -= dt;
+    if (pd.turnTimer <= 0) {
+      pd.a += (Math.random() - 0.5) * 2.2;
+      pd.turnTimer = 1.5 + Math.random() * 3.5;
+    }
+    var npx = pd.x - Math.sin(pd.a) * pd.speed * dt;
+    var npz = pd.z - Math.cos(pd.a) * pd.speed * dt;
+    var gy = groundY(npx, npz);
+    if (!hit(npx, npz, 0.75) && Math.abs(npx) < LIM - 8 && Math.abs(npz) < LIM - 8) {
+      pd.x = npx;
+      pd.z = npz;
+    } else {
+      pd.a += Math.PI * (0.5 + Math.random() * 0.5);
+    }
+    pd.phase += pd.speed * dt * 5;
+    var bob = Math.abs(Math.sin(pd.phase)) * 0.06;
+    var sc = 0.85;
+    put(pBodies, pIdx, pd.x, gy + bob, pd.z, sc, sc, sc, pd.a);
+    put(pHeads, pIdx, pd.x, gy + bob, pd.z, sc, sc, sc, pd.a);
+    put(pTopis, pIdx, pd.x, gy + bob, pd.z, sc, sc, sc, pd.a);
+  }
+  pBodies.instanceMatrix.needsUpdate = true;
+  pHeads.instanceMatrix.needsUpdate = true;
+  pTopis.instanceMatrix.needsUpdate = true;
 
   carG.position.set(car.x, 0, car.z);
   carG.rotation.y = car.a;
