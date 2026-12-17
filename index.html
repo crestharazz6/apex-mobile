@@ -15,12 +15,16 @@ canvas{display:block}
 #padR{right:16px}
 .b{width:76px;height:76px;border-radius:50%;border:2px solid #d4af37;background:rgba(12,12,14,.7);color:#f0d36d;font-size:28px;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:none}
 .b.on{background:#d4af37;color:#050505}
+#be{position:fixed;right:24px;bottom:116px;z-index:5;width:60px;height:60px;font-size:24px;font-weight:700}
+#msg{position:fixed;top:64px;left:0;right:0;text-align:center;z-index:5;color:#f0d36d;font-size:16px;text-shadow:0 0 6px #000;pointer-events:none}
 </style>
 </head>
 <body>
 <div id="hud">APEX MOBILE &middot; NEPAL<div id="spd">0 km/h</div></div>
 <div class="pad" id="padL"><div class="b" id="bl">&#9664;</div><div class="b" id="br">&#9654;</div></div>
 <div class="pad" id="padR"><div class="b" id="bb">&#9632;</div><div class="b" id="bg">&#9650;</div></div>
+<div class="b" id="be">E</div>
+<div id="msg"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 // ===== सेटिङ =====
@@ -131,7 +135,7 @@ function makeWall(){
       x.fillRect(wx + 4, wy + 17, 22, 2);
     }
   }
-  return new THREE.CanvasTexture(c);
+ return new THREE.CanvasTexture(c);
 }
 var wallM = new THREE.MeshLambertMaterial({ map: makeWall() });
 var roofM = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -371,6 +375,70 @@ shadow.position.y = 0.06;
 carG.add(shadow);
 scene.add(carG);
 
+// ===== हिँड्ने मान्छे (ढाका टोपी सहित) =====
+var guy = new THREE.Group();
+var skinM = new THREE.MeshLambertMaterial({ color: 0xd9a066 });
+var shirtM = new THREE.MeshLambertMaterial({ color: 0x2f6fb5 });
+var pantM = new THREE.MeshLambertMaterial({ color: 0x333344 });
+var topiM = new THREE.MeshLambertMaterial({ color: 0x6e3b8f });
+function gpart(geo, mat, x, y, z, parent){
+  var m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  parent.add(m);
+  return m;
+}
+gpart(new THREE.BoxGeometry(0.7, 0.9, 0.4), shirtM, 0, 1.25, 0, guy);
+gpart(new THREE.SphereGeometry(0.24, 8, 6), skinM, 0, 1.95, 0, guy);
+gpart(new THREE.CylinderGeometry(0.2, 0.23, 0.2, 8), topiM, 0, 2.2, 0, guy);
+var legL = new THREE.Group(), legR = new THREE.Group();
+var armL = new THREE.Group(), armR = new THREE.Group();
+legL.position.set(-0.18, 0.8, 0);
+legR.position.set(0.18, 0.8, 0);
+armL.position.set(-0.5, 1.65, 0);
+armR.position.set(0.5, 1.65, 0);
+var legGeo = new THREE.BoxGeometry(0.28, 0.8, 0.3);
+var armGeo = new THREE.BoxGeometry(0.2, 0.75, 0.24);
+gpart(legGeo, pantM, 0, -0.4, 0, legL);
+gpart(legGeo, pantM, 0, -0.4, 0, legR);
+gpart(armGeo, shirtM, 0, -0.375, 0, armL);
+gpart(armGeo, shirtM, 0, -0.375, 0, armR);
+guy.add(legL); guy.add(legR); guy.add(armL); guy.add(armR);
+guy.scale.setScalar(0.85);
+guy.visible = false;
+scene.add(guy);
+
+var person = { x: 0, z: 0, a: 0, v: 0 };
+var mode = 'car'; // 'car' = गाडीमा, 'walk' = हिँडिरहेको
+var walkT = 0;
+var nearShown = false;
+var msgEl = document.getElementById('msg');
+var msgT = 0;
+function say(t){ msgEl.textContent = t; msgT = 2; }
+
+function groundY(x, z){
+  var bi = Math.round(x / C), bj = Math.round(z / C);
+  if (Math.abs(bi) > N || Math.abs(bj) > N) return 0;
+  return (Math.abs(x - bi * C) < 22 && Math.abs(z - bj * C) < 22) ? 0.3 : 0;
+}
+
+// E थिचेपछि: गाडीबाट ओर्लने ya गाडीमा चढ्ने
+function toggleCar(){
+  if (mode === 'car') {
+    car.v = 0;
+    var s = 2.8;
+    var px = car.x - Math.cos(car.a) * s, pz = car.z + Math.sin(car.a) * s;
+    if (hit(px, pz, 0.9)) { px = car.x + Math.cos(car.a) * s; pz = car.z - Math.sin(car.a) * s; }
+    person.x = px; person.z = pz; person.a = car.a;
+    mode = 'walk';
+    guy.visible = true;
+    nearShown = true;
+  } else {
+    var dx = person.x - car.x, dz = person.z - car.z;
+    if (dx * dx + dz * dz < 36) { mode = 'car'; guy.visible = false; }
+    else say('गाडी नजिक जाऊ');
+  }
+}
+
 var car = { x: 30, z: 0, a: 0, v: 0 };
 var keys = { l: 0, r: 0, g: 0, b: 0 };
 cam.position.set(30, 4.6, 9);
@@ -389,6 +457,14 @@ bindBtn('bl', 'l');
 bindBtn('br', 'r');
 bindBtn('bg', 'g');
 bindBtn('bb', 'b');
+var beEl = document.getElementById('be');
+beEl.onpointerdown = function(e){ e.preventDefault(); beEl.classList.add('on'); toggleCar(); };
+beEl.onpointerup = function(){ beEl.classList.remove('on'); };
+beEl.onpointerleave = function(){ beEl.classList.remove('on'); };
+beEl.oncontextmenu = function(e){ e.preventDefault(); };
+addEventListener('keydown', function(e){
+  if ((e.key === 'e' || e.key === 'E') && !e.repeat) toggleCar();
+});
 
 function keySet(e, val){
   var c = e.key;
@@ -401,7 +477,8 @@ addEventListener('keydown', function(e){ keySet(e, 1); });
 addEventListener('keyup', function(e){ keySet(e, 0); });
 
 // ===== टक्कर: आफ्नै ब्लकका पर्खाल मात्र जाँच्ने (छिटो) =====
-function hit(x, z){
+function hit(x, z, r2){
+  r2 = r2 || 4.8;
   var bi = Math.round(x / C), bj = Math.round(z / C);
   var arr = grid[gkey(bi, bj)];
   if (!arr) return false;
@@ -409,7 +486,7 @@ function hit(x, z){
     var wl = arr[m];
     var dx = Math.max(Math.abs(x - wl.x) - wl.hw, 0);
     var dz = Math.max(Math.abs(z - wl.z) - wl.hd, 0);
-    if (dx * dx + dz * dz < 4.8) return true;
+    if (dx * dx + dz * dz < r2) return true;
   }
   return false;
 }
@@ -421,35 +498,72 @@ var last = performance.now();
 function loop(now){
   var dt = Math.min((now - last) / 1000, 0.05);
   last = now;
+  var shown = 0;
+  var ex, ez, ea, dist, ch, look, ly;
 
-  if (keys.g) car.v += 20 * dt;
-  else if (keys.b) car.v -= (car.v > 0 ? 34 : 14) * dt;
-  else car.v *= Math.pow(0.4, dt);
-  car.v = Math.max(-9, Math.min(36, car.v));
+  if (mode === 'car') {
+    if (keys.g) car.v += 20 * dt;
+    else if (keys.b) car.v -= (car.v > 0 ? 34 : 14) * dt;
+    else car.v *= Math.pow(0.4, dt);
+    car.v = Math.max(-9, Math.min(36, car.v));
 
-  car.a += (keys.l - keys.r) * 1.9 * dt * Math.max(-1, Math.min(1, car.v / 8));
+    car.a += (keys.l - keys.r) * 1.9 * dt * Math.max(-1, Math.min(1, car.v / 8));
 
-  var nx = car.x - Math.sin(car.a) * car.v * dt;
-  var nz = car.z - Math.cos(car.a) * car.v * dt;
-  if (hit(nx, nz)) { car.v *= -0.3; }
-  else { car.x = Math.max(-LIM, Math.min(LIM, nx)); car.z = Math.max(-LIM, Math.min(LIM, nz)); }
+    var nx = car.x - Math.sin(car.a) * car.v * dt;
+    var nz = car.z - Math.cos(car.a) * car.v * dt;
+    if (hit(nx, nz)) { car.v *= -0.3; }
+    else { car.x = Math.max(-LIM, Math.min(LIM, nx)); car.z = Math.max(-LIM, Math.min(LIM, nz)); }
+
+    ex = car.x; ez = car.z; ea = car.a;
+    dist = 9.5; ch = 4.4; look = 6; ly = 1.8;
+    shown = Math.abs(car.v);
+    cam.fov = 62 + Math.min(1, Math.abs(car.v) / 36) * 14;
+  } else {
+    var sp = keys.g ? 5 : (keys.b ? -2.5 : 0);
+    person.a += (keys.l - keys.r) * 2.6 * dt;
+    var wx = person.x - Math.sin(person.a) * sp * dt;
+    var wz = person.z - Math.cos(person.a) * sp * dt;
+    if (!hit(wx, wz, 0.9)) {
+      person.x = Math.max(-LIM, Math.min(LIM, wx));
+      person.z = Math.max(-LIM, Math.min(LIM, wz));
+    }
+    guy.position.set(person.x, groundY(person.x, person.z), person.z);
+    guy.rotation.y = person.a;
+    if (sp !== 0) {
+      walkT += Math.abs(sp) * dt * 1.8;
+      var sw = Math.sin(walkT) * 0.7;
+      legL.rotation.x = sw; legR.rotation.x = -sw;
+      armL.rotation.x = -sw; armR.rotation.x = sw;
+    } else {
+      legL.rotation.x = legR.rotation.x = armL.rotation.x = armR.rotation.x = 0;
+    }
+
+    var cx = person.x - car.x, cz = person.z - car.z;
+    var near = (cx * cx + cz * cz < 36);
+    if (near && !nearShown) { say('E थिच्नुहोस्: गाडीमा चढ्न'); nearShown = true; }
+    if (!near) nearShown = false;
+
+    ex = person.x; ez = person.z; ea = person.a;
+    dist = 6; ch = 3.2; look = 4; ly = 1.5;
+    shown = Math.abs(sp);
+    cam.fov = 62;
+  }
 
   carG.position.set(car.x, 0, car.z);
   carG.rotation.y = car.a;
 
-  var tx = car.x + Math.sin(car.a) * 9.5;
-  var tz = car.z + Math.cos(car.a) * 9.5;
+  var tx = ex + Math.sin(ea) * dist;
+  var tz = ez + Math.cos(ea) * dist;
   var f = Math.min(1, dt * 4);
   cam.position.x += (tx - cam.position.x) * f;
-  cam.position.y += (4.4 - cam.position.y) * f;
+  cam.position.y += (ch - cam.position.y) * f;
   cam.position.z += (tz - cam.position.z) * f;
-  cam.lookAt(car.x - Math.sin(car.a) * 6, 1.8, car.z - Math.cos(car.a) * 6);
-
-  cam.fov = 62 + Math.min(1, Math.abs(car.v) / 36) * 14;
+  cam.lookAt(ex - Math.sin(ea) * look, ly, ez - Math.cos(ea) * look);
   cam.updateProjectionMatrix();
   dome.position.copy(cam.position);
 
-  spdEl.textContent = Math.round(Math.abs(car.v) * 3.6) + ' km/h';
+  if (msgT > 0) { msgT -= dt; if (msgT <= 0) msgEl.textContent = ''; }
+  spdEl.textContent = Math.round(shown * 3.6) + ' km/h';
   ren.render(scene, cam);
   requestAnimationFrame(loop);
 }
