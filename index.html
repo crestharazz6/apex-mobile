@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#050505">
+<title>APEX MOBILE</title>
+<style>
+html,body{margin:0;height:100%;background:#050505;overflow:hidden;touch-action:none;font-family:Arial,sans-serif}
+canvas{display:block}
+#hud{position:fixed;top:10px;left:12px;z-index:5;color:#f0d36d;font-family:monospace;letter-spacing:2px;font-size:13px}
+#spd{font-size:30px;font-weight:700}
+.pad{position:fixed;bottom:24px;z-index:5;display:flex;gap:12px}
+#padL{left:16px}
+#padR{right:16px}
+.b{width:76px;height:76px;border-radius:50%;border:2px solid #d4af37;background:rgba(12,12,14,.7);color:#f0d36d;font-size:28px;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:none}
+.b.on{background:#d4af37;color:#050505}
+</style>
+</head>
+<body>
+<div id="hud">APEX MOBILE<div id="spd">0 km/h</div></div>
+<div class="pad" id="padL"><div class="b" id="bl">&#9664;</div><div class="b" id="br">&#9654;</div></div>
+<div class="pad" id="padR"><div class="b" id="bb">&#9632;</div><div class="b" id="bg">&#9650;</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0x07060a);
+scene.fog = new THREE.Fog(0x07060a, 40, 220);
+var cam = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 400);
+var ren = new THREE.WebGLRenderer({ antialias: true });
+ren.setSize(innerWidth, innerHeight);
+ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(ren.domElement);
+scene.add(new THREE.AmbientLight(0xffe6a8, 0.6));
+var sun = new THREE.DirectionalLight(0xffd27a, 0.7);
+sun.position.set(60, 100, 40);
+scene.add(sun);
+
+var seed = 7;
+function rnd(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+
+var N = 6, C = 60, RW = 16;
+var g = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshLambertMaterial({ color: 0x0b0b0d }));
+g.rotation.x = -Math.PI / 2;
+scene.add(g);
+
+var roadM = new THREE.MeshLambertMaterial({ color: 0x1b1b1f });
+var L = (N * 2 + 2) * C;
+for (var k = -N - 1; k <= N; k++) {
+  var p = k * C + C / 2;
+  var r1 = new THREE.Mesh(new THREE.PlaneGeometry(RW, L), roadM);
+  r1.rotation.x = -Math.PI / 2;
+  r1.position.set(p, 0.02, 0);
+  scene.add(r1);
+  var r2 = new THREE.Mesh(new THREE.PlaneGeometry(L, RW), roadM);
+  r2.rotation.x = -Math.PI / 2;
+  r2.position.set(0, 0.02, p);
+  scene.add(r2);
+}
+
+var cv = document.createElement('canvas');
+cv.width = 32; cv.height = 32;
+var cx = cv.getContext('2d');
+cx.fillStyle = '#14141a';
+cx.fillRect(0, 0, 32, 32);
+cx.fillStyle = '#d4af37';
+cx.fillRect(9, 9, 14, 14);
+var baseTex = new THREE.CanvasTexture(cv);
+baseTex.wrapS = baseTex.wrapT = THREE.RepeatWrapping;
+
+var topM = new THREE.MeshLambertMaterial({ color: 0x0f0f13 });
+var walls = [];
+
+for (var i = -N; i <= N; i++) {
+  for (var j = -N; j <= N; j++) {
+    var n = 1 + Math.floor(rnd() * 2);
+    for (var q = 0; q < n; q++) {
+      var w = n === 1 ? 16 + rnd() * 24 : 12 + rnd() * 8;
+      var d = n === 1 ? 16 + rnd() * 24 : 12 + rnd() * 8;
+      var h = 10 + rnd() * 50;
+      var ox = n === 1 ? 0 : (q ? -11 : 11);
+      var oz = n === 1 ? 0 : (q ? 11 : -11);
+      var t = baseTex.clone();
+      t.needsUpdate = true;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(w / 6, h / 6);
+      var side = new THREE.MeshLambertMaterial({ map: t, emissive: 0x443311, emissiveMap: t });
+      var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, topM, topM, side, side]);
+      b.position.set(i * C + ox, h / 2, j * C + oz);
+      scene.add(b);
+      walls.push({ x: i * C + ox, z: j * C + oz, hw: w / 2, hd: d / 2 });
+    }
+  }
+}
+
+var carG = new THREE.Group();
+var body = new THREE.Mesh(new THREE.BoxGeometry(2, 0.8, 4.2), new THREE.MeshLambertMaterial({ color: 0xd4af37 }));
+body.position.y = 0.8;
+var cab = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.7, 2.1), new THREE.MeshLambertMaterial({ color: 0x2a2412 }));
+cab.position.set(0, 1.5, 0.3);
+carG.add(body);
+carG.add(cab);
+var wheelM = new THREE.MeshLambertMaterial({ color: 0x050505 });
+[[-1, 1.4], [1, 1.4], [-1, -1.4], [1, -1.4]].forEach(function(s){
+  var wh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.35, 12), wheelM);
+  wh.rotation.z = Math.PI / 2;
+  wh.position.set(s[0], 0.45, s[1]);
+  carG.add(wh);
+});
+var headM = new THREE.MeshBasicMaterial({ color: 0xfff2b0 });
+var tailM = new THREE.MeshBasicMaterial({ color: 0xff2020 });
+[-0.6, 0.6].forEach(function(x){
+  var hl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 0.1), headM);
+  hl.position.set(x, 0.9, -2.15);
+  carG.add(hl);
+  var tl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 0.1), tailM);
+  tl.position.set(x, 0.9, 2.15);
+  carG.add(tl);
+});
+var lamp = new THREE.PointLight(0xffd27a, 0.9, 30);
+lamp.position.set(0, 1.5, -3);
+carG.add(lamp);
+scene.add(carG);
+
+var car = { x: 30, z: 0, a: 0, v: 0 };
+var keys = { l: 0, r: 0, g: 0, b: 0 };
+cam.position.set(30, 5, 9);
+
+function bindBtn(id, key){
+  var el = document.getElementById(id);
+  el.onpointerdown = function(e){ e.preventDefault(); keys[key] = 1; el.classList.add('on'); };
+  var off = function(){ keys[key] = 0; el.classList.remove('on'); };
+  el.onpointerup = off;
+  el.onpointerleave = off;
+  el.onpointercancel = off;
+  el.oncontextmenu = function(e){ e.preventDefault(); };
+}
+bindBtn('bl', 'l');
+bindBtn('br', 'r');
+bindBtn('bg', 'g');
+bindBtn('bb', 'b');
+
+function keySet(e, val){
+  var c = e.key;
+  if (c === 'ArrowLeft' || c === 'a') keys.l = val;
+  if (c === 'ArrowRight' || c === 'd') keys.r = val;
+  if (c === 'ArrowUp' || c === 'w') keys.g = val;
+  if (c === 'ArrowDown' || c === 's' || c === ' ') keys.b = val;
+}
+addEventListener('keydown', function(e){ keySet(e, 1); });
+addEventListener('keyup', function(e){ keySet(e, 0); });
+
+function hit(x, z){
+  for (var m = 0; m < walls.length; m++) {
+    var wl = walls[m];
+    var dx = Math.max(Math.abs(x - wl.x) - wl.hw, 0);
+    var dz = Math.max(Math.abs(z - wl.z) - wl.hd, 0);
+    if (dx * dx + dz * dz < 4.8) return true;
+  }
+  return false;
+}
+
+var spdEl = document.getElementById('spd');
+var last = performance.now();
+function loop(now){
+  var dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+
+  if (keys.g) car.v += 20 * dt;
+  else if (keys.b) car.v -= (car.v > 0 ? 34 : 14) * dt;
+  else car.v *= Math.pow(0.4, dt);
+  car.v = Math.max(-9, Math.min(36, car.v));
+
+  car.a += (keys.l - keys.r) * 1.9 * dt * Math.max(-1, Math.min(1, car.v / 8));
+
+  var nx = car.x - Math.sin(car.a) * car.v * dt;
+  var nz = car.z - Math.cos(car.a) * car.v * dt;
+  if (hit(nx, nz)) { car.v *= -0.3; }
+  else { car.x = Math.max(-410, Math.min(410, nx)); car.z = Math.max(-410, Math.min(410, nz)); }
+
+  carG.position.set(car.x, 0, car.z);
+  carG.rotation.y = car.a;
+
+  var tx = car.x + Math.sin(car.a) * 9;
+  var tz = car.z + Math.cos(car.a) * 9;
+  var f = Math.min(1, dt * 4);
+  cam.position.x += (tx - cam.position.x) * f;
+  cam.position.y += (4.6 - cam.position.y) * f;
+  cam.position.z += (tz - cam.position.z) * f;
+  cam.lookAt(car.x - Math.sin(car.a) * 5, 1.6, car.z - Math.cos(car.a) * 5);
+
+  spdEl.textContent = Math.round(Math.abs(car.v) * 3.6) + ' km/h';
+  ren.render(scene, cam);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+addEventListener('resize', function(){
+  cam.aspect = innerWidth / innerHeight;
+  cam.updateProjectionMatrix();
+  ren.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
