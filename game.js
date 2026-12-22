@@ -247,3 +247,482 @@ function buildRail(offset) {
   });
 }
 buildRail(ROAD_WIDTH / 2 + 0.4);
+
+// =====================================================
+//  CAR MODEL
+// =====================================================
+function createCar() {
+  const car = new THREE.Group();
+
+  // Main body (realistic shape from boxes)
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: 0xd50000,
+    metalness: 0.85,
+    roughness: 0.25,
+    envMapIntensity: 1.0,
+  });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.65, 4.4), bodyMat);
+  body.position.y = 0.75;
+  body.castShadow = true;
+  car.add(body);
+
+  // Front hood (slightly sloped)
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.35, 1.4), bodyMat);
+  hood.position.set(0, 0.95, 1.7);
+  hood.castShadow = true;
+  car.add(hood);
+
+  // Rear trunk
+  const trunk = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.35, 1.0), bodyMat);
+  trunk.position.set(0, 0.95, -1.9);
+  trunk.castShadow = true;
+  car.add(trunk);
+
+  // Cabin (glass)
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x0a1a2a,
+    metalness: 1.0,
+    roughness: 0.05,
+    envMapIntensity: 1.5,
+  });
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.55, 2.0), glassMat);
+  cabin.position.set(0, 1.3, -0.1);
+  cabin.castShadow = true;
+  car.add(cabin);
+
+  // Roof
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 1.9), bodyMat);
+  roof.position.set(0, 1.6, -0.1);
+  car.add(roof);
+
+  // Spoiler
+  const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.35), bodyMat);
+  spoiler.position.set(0, 1.35, -2.3);
+  car.add(spoiler);
+  [-0.75, 0.75].forEach(x => {
+    const sup = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.4, 0.15), bodyMat);
+    sup.position.set(x, 1.15, -2.3);
+    car.add(sup);
+  });
+
+  // Wheels
+  const wheelGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.38, 24);
+  const wheelMat = new THREE.MeshStandardMaterial({
+    color: 0x0a0a0a,
+    metalness: 0.3,
+    roughness: 0.9,
+  });
+  const rimMat = new THREE.MeshStandardMaterial({
+    color: 0xc0c0c0,
+    metalness: 1.0,
+    roughness: 0.2,
+  });
+
+  const wheels = [];
+  const frontWheels = [];
+  const wheelPos = [
+    [-1.05, 0.48, 1.5, true],  // FL (steerable)
+    [ 1.05, 0.48, 1.5, true],  // FR (steerable)
+    [-1.05, 0.48, -1.5, false], // RL
+    [ 1.05, 0.48, -1.5, false], // RR
+  ];
+  wheelPos.forEach(([x, y, z, steerable]) => {
+    const w = new THREE.Mesh(wheelGeo, wheelMat);
+    w.rotation.z = Math.PI / 2;
+    w.position.set(x, y, z);
+    w.castShadow = true;
+    car.add(w);
+
+    // Rim
+    const rim = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.28, 0.4, 12),
+      rimMat
+    );
+    rim.rotation.z = Math.PI / 2;
+    rim.position.set(x, y, z);
+    car.add(rim);
+
+    wheels.push(w);
+    if (steerable) frontWheels.push(w);
+  });
+
+  // Headlights (emissive)
+  const headMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: 0xffffee,
+    emissiveIntensity: 3,
+  });
+  [-0.65, 0.65].forEach(x => {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.2, 0.08), headMat);
+    hl.position.set(x, 0.85, 2.22);
+    car.add(hl);
+  });
+
+  // Taillights
+  const tailMat = new THREE.MeshStandardMaterial({
+    color: 0xff0000,
+    emissive: 0xff0000,
+    emissiveIntensity: 3,
+  });
+  [-0.65, 0.65].forEach(x => {
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.15, 0.08), tailMat);
+    tl.position.set(x, 0.85, -2.22);
+    car.add(tl);
+  });
+
+  // Under-glow light
+  const glow = new THREE.PointLight(0x00e5ff, 0.8, 6);
+  glow.position.set(0, 0.3, 0);
+  car.add(glow);
+
+  return { car, wheels, frontWheels };
+}
+
+const { car, wheels, frontWheels } = createCar();
+scene.add(car);
+
+// =====================================================
+//  GAME STATE
+// =====================================================
+const state = {
+  speed: 0,          // m/s
+  maxSpeed: 35,      // ~126 km/h
+  nitroMax: 50,      // ~180 km/h with nitro
+  accel: 14,
+  brakeForce: 35,
+  friction: 4,
+  rotation: 0,       // yaw
+  steerAngle: 0,     // visual wheel steer
+  steerSpeed: 2.2,
+  steerReturn: 4.0,
+  maxSteer: 0.55,
+  keys: {},
+  running: false,
+  nitro: 100,        // 0..100
+  nitroActive: false,
+  lap: 1,
+  startTime: 0,
+  lastLapTime: 0,
+  bestLap: null,
+  checkpointA: false,
+  checkpointB: false,
+  cameraShake: 0,
+};
+
+// =====================================================
+//  INPUT
+// =====================================================
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  state.keys[k] = true;
+  if (k === ' ') e.preventDefault(); // prevent scroll
+  if (k === 'r' && state.running) resetCar();
+});
+window.addEventListener('keyup', e => {
+  state.keys[e.key.toLowerCase()] = false;
+});
+
+// =====================================================
+//  CAR RESET
+// =====================================================
+function resetCar() {
+  car.position.set(-6, 0, -TRACK_HALF + 5);
+  car.rotation.set(0, 0, 0);
+  state.speed = 0;
+  state.rotation = 0;
+  state.steerAngle = 0;
+}
+
+// =====================================================
+//  HUD
+// =====================================================
+const speedEl = document.getElementById('speed');
+const lapEl = document.getElementById('lap');
+const timerEl = document.getElementById('timer');
+const nitroBar = document.getElementById('nitroBar');
+
+function updateHUD() {
+  const kmh = Math.round(Math.abs(state.speed) * 3.6);
+  speedEl.textContent = kmh;
+  lapEl.textContent = `LAP ${state.lap}`;
+
+  if (state.running) {
+    const t = (Date.now() - state.startTime) / 1000;
+    const min = String(Math.floor(t / 60)).padStart(2, '0');
+    const sec = String(Math.floor(t % 60)).padStart(2, '0');
+    timerEl.textContent = `${min}:${sec}`;
+  }
+  nitroBar.style.width = `${state.nitro}%`;
+}
+
+// =====================================================
+//  ENGINE SOUND (Web Audio API)
+// =====================================================
+let audioCtx, engineOsc, engineGain, engineFilter;
+
+function initAudio() {
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  engineOsc = audioCtx.createOscillator();
+  engineOsc.type = 'sawtooth';
+  engineOsc.frequency.value = 60;
+
+  const lfo = audioCtx.createOscillator();
+  lfo.frequency.value = 12;
+  const lfoGain = audioCtx.createGain();
+  lfoGain.gain.value = 4;
+  lfo.connect(lfoGain).connect(engineOsc.frequency);
+  lfo.start();
+
+  engineFilter = audioCtx.createBiquadFilter();
+  engineFilter.type = 'lowpass';
+  engineFilter.frequency.value = 400;
+
+  engineGain = audioCtx.createGain();
+  engineGain.gain.value = 0;
+
+  engineOsc.connect(engineFilter).connect(engineGain).connect(audioCtx.destination);
+  engineOsc.start();
+}
+
+function updateEngineSound() {
+  if (!audioCtx) return;
+  const speedRatio = Math.min(Math.abs(state.speed) / state.maxSpeed, 1.5);
+  const freq = 60 + speedRatio * 260;
+  engineOsc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.05);
+  engineFilter.frequency.setTargetAtTime(400 + speedRatio * 1500, audioCtx.currentTime, 0.05);
+  engineGain.gain.setTargetAtTime(0.04 + speedRatio * 0.1, audioCtx.currentTime, 0.1);
+}
+
+// =====================================================
+//  CAR PHYSICS UPDATE
+// =====================================================
+function updateCar(delta) {
+  const keys = state.keys;
+  const forward = keys['w'] || keys['arrowup'];
+  const brakeKey = keys['s'] || keys['arrowdown'] || keys[' ']; // ✅ SPACE = BRAKE
+  const left = keys['a'] || keys['arrowleft'];
+  const right = keys['d'] || keys['arrowright'];
+  const nitroKey = keys['shift'];
+
+  // ---------- NITRO ----------
+  if (nitroKey && state.nitro > 0 && forward) {
+    state.nitroActive = true;
+    state.nitro = Math.max(0, state.nitro - 25 * delta);
+  } else {
+    state.nitroActive = false;
+    state.nitro = Math.min(100, state.nitro + 8 * delta);
+  }
+
+  const curMaxSpeed = state.nitroActive ? state.nitroMax : state.maxSpeed;
+
+  // ---------- ACCELERATION ----------
+  if (forward) {
+    state.speed += state.accel * (state.nitroActive ? 1.8 : 1) * delta * 30;
+  }
+
+  // ---------- BRAKE ----------
+  if (brakeKey) {
+    if (state.speed > 0) {
+      state.speed -= state.brakeForce * delta * 30;
+    } else {
+      // reverse
+      state.speed -= state.accel * 0.6 * delta * 30;
+    }
+  }
+
+  // ---------- FRICTION (natural deceleration) ----------
+  if (!forward && !brakeKey) {
+    if (state.speed > 0) state.speed = Math.max(0, state.speed - state.friction * delta * 30);
+    if (state.speed < 0) state.speed = Math.min(0, state.speed + state.friction * delta * 30);
+  }
+
+  // Clamp speed
+  state.speed = THREE.MathUtils.clamp(state.speed, -10, curMaxSpeed);
+
+  // ---------- STEERING ----------
+  const speedFactor = Math.min(Math.abs(state.speed) / 8, 1); // less turn at very low speed
+  const steerInput = (left ? 1 : 0) - (right ? 1 : 0);
+
+  if (steerInput !== 0 && Math.abs(state.speed) > 0.5) {
+    state.steerAngle = THREE.MathUtils.lerp(
+      state.steerAngle,
+      steerInput * state.maxSteer,
+      state.steerSpeed * delta * 3
+    );
+  } else {
+    state.steerAngle = THREE.MathUtils.lerp(
+      state.steerAngle,
+      0,
+      state.steerReturn * delta * 3
+    );
+  }
+
+  // Rotation update (reverse steering when reversing)
+  const dir = state.speed >= 0 ? 1 : -1;
+  state.rotation += state.steerAngle * delta * 2.2 * speedFactor * dir;
+
+  // ---------- POSITION ----------
+  const forwardVec = new THREE.Vector3(
+    Math.sin(state.rotation) * -1,  // note: because our car faces -Z by default
+    0,
+    Math.cos(state.rotation) * -1
+  );
+  car.position.addScaledVector(forwardVec, state.speed * delta);
+
+  // Set car rotation
+  car.rotation.y = state.rotation;
+
+  // Front wheel visual steering
+  frontWheels.forEach(w => {
+    w.rotation.y = state.steerAngle * 0.8;
+  });
+
+  // Wheel spin
+  wheels.forEach(w => {
+    w.rotation.x -= state.speed * delta * 2.5;
+  });
+
+  // Subtle body roll during turn
+  car.rotation.z = THREE.MathUtils.lerp(
+    car.rotation.z,
+    -state.steerAngle * 0.15 * speedFactor,
+    0.15
+  );
+
+  // ---------- TRACK BOUNDARY (soft) ----------
+  // Simple box clamp around track
+  const limit = TRACK_HALF + ROAD_WIDTH / 2 + 3;
+  if (Math.abs(car.position.x) > limit) {
+    car.position.x = Math.sign(car.position.x) * limit;
+    state.speed *= 0.7;
+  }
+  if (Math.abs(car.position.z) > limit) {
+    car.position.z = Math.sign(car.position.z) * limit;
+    state.speed *= 0.7;
+  }
+
+  // ---------- LAP DETECTION ----------
+  // start line at z ≈ -TRACK_HALF + 5
+  if (car.position.z < -TRACK_HALF && !state.checkpointA) {
+    state.checkpointA = true;
+  }
+  if (car.position.z > TRACK_HALF && state.checkpointA) {
+    state.checkpointB = true;
+  }
+  if (car.position.z < -TRACK_HALF && state.checkpointB) {
+    // cross finish
+    const now = Date.now();
+    const lapTime = (now - state.startTime) / 1000;
+    state.bestLap = state.bestLap ? Math.min(state.bestLap, lapTime) : lapTime;
+    state.lap++;
+    state.startTime = now;
+    state.checkpointA = false;
+    state.checkpointB = false;
+  }
+
+  // ---------- CAMERA SHAKE on nitro ----------
+  state.cameraShake = state.nitroActive ? 0.15 : 0;
+}
+
+// =====================================================
+//  CAMERA
+// =====================================================
+function updateCamera(delta) {
+  const camOffset = new THREE.Vector3(0, 7, 14); // behind & above
+  camOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), state.rotation);
+
+  const desired = car.position.clone().add(camOffset);
+
+  camera.position.lerp(desired, 0.12);
+
+  // Camera shake
+  if (state.cameraShake > 0) {
+    camera.position.x += (Math.random() - 0.5) * state.cameraShake;
+    camera.position.y += (Math.random() - 0.5) * state.cameraShake;
+  }
+
+  // Look slightly ahead of car
+  const lookTarget = car.position.clone();
+  lookTarget.y += 2;
+  const forward = new THREE.Vector3(0, 0, -8);
+  forward.applyAxisAngle(new THREE.Vector3(0, 1, 0), state.rotation);
+  lookTarget.add(forward);
+
+  camera.lookAt(lookTarget);
+}
+
+// =====================================================
+//  COUNTDOWN
+// =====================================================
+const countdownEl = document.getElementById('countdown');
+
+function startCountdown() {
+  const steps = ['3', '2', '1', 'GO!'];
+  let i = 0;
+  countdownEl.classList.add('show');
+
+  const show = () => {
+    if (i >= steps.length) {
+      countdownEl.classList.remove('show', 'go');
+      state.running = true;
+      state.startTime = Date.now();
+      state.lap = 1;
+      return;
+    }
+    countdownEl.textContent = steps[i];
+    countdownEl.classList.toggle('go', steps[i] === 'GO!');
+    i++;
+    setTimeout(show, 900);
+  };
+  show();
+}
+
+// =====================================================
+//  MAIN LOOP
+// =====================================================
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const delta = Math.min(clock.getDelta(), 0.05);
+
+  if (state.running) {
+    updateCar(delta);
+  }
+
+  updateCamera(delta);
+  updateHUD();
+  updateEngineSound();
+
+  renderer.render(scene, camera);
+}
+
+// =====================================================
+//  START
+// =====================================================
+document.getElementById('startBtn').addEventListener('click', () => {
+  document.getElementById('startScreen').style.display = 'none';
+
+  if (!audioCtx) initAudio();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+
+  resetCar();
+  startCountdown();
+});
+
+// =====================================================
+//  RESIZE
+// =====================================================
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// initial camera position
+camera.position.set(0, 10, 20);
+resetCar();
+
+animate();
