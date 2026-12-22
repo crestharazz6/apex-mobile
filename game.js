@@ -172,7 +172,7 @@ function update(dt){
    else if(b.total){b.state='pay';b.path=route(b.g.position,{x:8.4,z:7})}
    else{b.state='out';b.path=leave(b)}}
  }
- if(s.cashier){cashier=cashier||person('#c2185b',11.8,4.5);cashier.rotation.y=-1.57;if(first()&&(cw+=dt)>2){cw=0;bill()}}
+if(s.cashier){cashier=cashier||person('#c2185b',11.8,4.5);cashier.rotation.y=-1.57;if(first()&&(cw+=dt)>2){cw=0;bill()}}
  if(s.stocker){stocker=stocker||person('#1565c0',-4,3);
   const i=shelves.findIndex((h,i)=>i<s.open&&s.stock[i]<6&&s.store[i]);
   if(i>=0){if(stocker.job!==i){stocker.job=i;stocker.path=route(stocker.position,shelves[i].stand);sw=0}
@@ -212,4 +212,9 @@ const clock=new T.Clock();
  const o=me.position;me.visible=view!=2;const far=view==1?13:7;
  if(view==2){C.position.set(o.x,o.y+1.9,o.z);C.lookAt(o.x-Math.sin(yaw),o.y+1.85,o.z-Math.cos(yaw))}else{let d=far;const hit=()=>wallSolids.some(a=>a[2]>2.5&&a[3]>2.5&&Math.abs(o.x+Math.sin(yaw)*d-a[0])<a[2]+.5&&Math.abs(o.z+Math.cos(yaw)*d-a[1])<a[3]+.5);
   while(d>1&&hit())d-=.5;C.position.set(o.x+Math.sin(yaw)*d,view==1?11:6.5,o.z+Math.cos(yaw)*d);C.lookAt(o.x,1.2,o.z)}
- scen
+ scenery(dt);if(menu.style.display!='grid')world(dt);
+ const c=current();act.textContent=c?c[0]:'—';act.style.opacity=c?1:.4;
+ hud.innerHTML=`Rs ${s.money} | Items sold ${s.sold}<br>${note}`;
+ R.render(S,C);
+})();
+onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
