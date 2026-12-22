@@ -1,55 +1,16 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>3D Racing — Mobile</title>
-  <link rel="stylesheet" href="style.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Supermarket 3D</title>
+<meta name="claude:search" content="A 3D supermarket management game. Stock shelves, order goods, bill customers, hire staff and grow the shop.">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- HUD -->
-  <div id="hud">
-    <div class="hud-box"><div id="speed">0</div><div class="unit">KM/H</div></div>
-    <div class="hud-box"><div id="lap">LAP 1</div><div class="unit">LAP</div></div>
-    <div class="hud-box"><div id="timer">00:00</div><div class="unit">TIME</div></div>
-  </div>
-
-  <!-- Nitro bar -->
-  <div id="nitroWrap"><div id="nitroBar"></div></div>
-
-  <!-- Countdown -->
-  <div id="countdown"></div>
-
-  <!-- Start Screen -->
-  <div id="startScreen">
-    <h1>🏎️ TURBO RACER</h1>
-    <p class="subtitle">Tap to race</p>
-    <button id="startBtn">START RACE</button>
-    <p class="hint">📱 Phone: on-screen buttons use garnus<br>💻 PC: W/A/S/D + Space + Shift</p>
-  </div>
-
-  <!-- Touch Controls (phone ma matra dekhincha) -->
-  <div id="touchControls">
-    <div class="touch-left">
-      <button class="touch-btn" id="btnLeft">◀</button>
-      <button class="touch-btn" id="btnRight">▶</button>
-    </div>
-    <div class="touch-right">
-      <button class="touch-btn brake" id="btnBrake">BRAKE</button>
-      <button class="touch-btn gas" id="btnGas">GAS</button>
-    </div>
-    <button class="touch-btn nitro" id="btnNitro">NITRO</button>
-  </div>
-
-  <canvas id="gameCanvas"></canvas>
-
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
-    }
-  }
-  </script>
-  <script type="module" src="game.js"></script>
+<div id="hud" class="p"></div><button id="mb">Menu</button>
+<div id="joy" class="p"><i id="knob"></i></div><button id="act"></button><div id="pad"><button id="jb">Jump</button><button id="rb">Run</button><button id="wb">Wave</button><button id="db">Dance</button><button id="cb">Camera</button></div><div id="menu" class="p"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
