@@ -68,8 +68,9 @@ function world(dt){
  walkers=walkers||[...Array(8)].map((_,k)=>{const p=person(`hsl(${k*47},55%,45%)`,-60+k*16,k%2?14:-23);p.d=k%3?1:-1;return p});
  for(const p of walkers){p.position.x+=p.d*2.2*dt;if(Math.abs(p.position.x)>65)p.d=Math.sign(-p.position.x);p.rotation.y=p.d*1.57;swing(p)}
  for(const v of traffic){const near=Math.abs(me.position.z-v.position.z)<2&&(me.position.x-v.position.x)*v.d>0&&Math.abs(me.position.x-v.position.x)<5;
-  if(!near){v.position.x+=v.d*8*dt;for(const w of v.wheels)w.rotation.y+=dt*16}
-  if(Math.abs(v.position.x)>90)v.d=Math.sign(-v.position.x);v.rotation.y=v.d>0?0:Math.PI}
+  const queued=traffic.some(o=>o!==v&&o.position.z==v.position.z&&(o.position.x-v.position.x)*v.d>0&&(o.position.x-v.position.x)*v.d<6);
+  if(!near&&!queued){v.position.x+=v.d*8*dt;for(const w of v.wheels)w.rotation.y+=dt*16}
+  if(v.position.x*v.d>90)v.position.x=-90*v.d;v.rotation.y=v.d>0?0:Math.PI}
  for(const c of clouds){c.position.x+=dt;if(c.position.x>100)c.position.x=-100}
  if(vy||air){vy-=18*dt;air+=vy*dt;if(air<=0){air=vy=0}}
  const arm=me.legs[2];arm.rotation.z=0;me.legs[3].rotation.z=0;
@@ -122,7 +123,12 @@ box(.44,.72,.05,'#1f6f5b',0,1.08,.23,me);box(.16,.1,.02,'#ffb000',0,1.25,.265,me
 box(.46,.58,.24,'#ffb000',0,1.3,-.33,me);box(.3,.22,.08,'#14312b',0,1.18,-.48,me);
 mesh(new T.TorusGeometry(.6,.05,8,32),'#ffb000',0,.05,0,me,{emissive:0xaa7700}).rotation.x=Math.PI/2;
 let cashier,stocker,note='Restock the shelves when they run out',spawn=2,t=0,sw=0,cw=0;
-const route=(a,b)=>{const x=b.x<=0?-4:4;return[{x,z:a.z},{x,z:b.z},b]};
+const inRow=z=>(z>-7.2&&z<-4.8)||(z>-2.2&&z<.2);
+const route=(a,b)=>{const x=b.x<=0?-4:4,z=inRow(a.z)?-3:a.z;return[{x:a.x,z},{x,z},{x,z:b.z},b]};
+const leave=b=>{const p=b.g.position,x=p.x<0?-4:4;return[{x,z:p.z},{x,z:7.5},{x:0,z:8},{x:0,z:14},{x:b.side*30,z:14}]};
+// checkout line in order of arrival
+let tickets=0;
+const queue=()=>buyers.filter(b=>b.state=='pay'&&b.ticket).sort((a,b)=>a.ticket-b.ticket);
 function walk(g,path,v){const p=path[0];if(!p)return true;const dx=p.x-g.position.x,dz=p.z-g.position.z,d=Math.hypot(dx,dz),m=Math.min(d,v);
  if(d<.05){path.shift();return false}g.position.x+=dx/d*m;g.position.z+=dz/d*m;g.rotation.y=Math.atan2(dx,dz);swing(g);return false}
 const swing=g=>{g.moved=t;g.position.y=Math.abs(Math.sin(t*9))*.06;g.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*9+i*3.14)*.6)};
@@ -138,9 +144,9 @@ for(let k=0;k<30;k++){const x=-12.85,y=.5+(k/10|0)*.8,z=-9+(k%10)*.66,c=['#e5393
 box(.05,2.9,7,'#aee3ff',-12.6,1.5,-6,S,{transparent:true,opacity:.18,roughness:0,metalness:.5});
 for(const[x,z]of[[12.8,9],[12.8,-9.8],[-12.8,9]]){cyl(.4,.3,.7,'#b5532f',x,.35,z);for(let k=0;k<9;k++)ball(.3,'#2e7d32',x+Math.sin(k*2)*.3,.95+k*.09,z+Math.cos(k*2)*.3).scale.y=.7}
 box(.9,.04,1.4,'#111111',10,1.22,5,S,{roughness:.9});box(.4,.25,.4,'#333333',10.2,1.33,3.6);
-function restock(i){const n=Math.min(18-s.stock[i],s.store[i]);s.stock[i]+=n;s.store[i]-=n;note=n?P[i][0]+' restocked: '+n:'Storage is empty. Order from the Menu'}
-const first=()=>buyers.find(b=>b.state=='pay'&&!b.path.length);
-function bill(){const b=first();if(!b)return;b.g.busy=t+.8;if(cashier)cashier.busy=t+.8;s.money+=b.total;s.sold+=b.count;note='Sale: +Rs '+b.total;b.state='out';b.path=[{x:4,z:b.g.position.z},{x:0,z:8},{x:0,z:14},{x:b.side*30,z:14}];save()}
+function restock(i){const n=Math.min(18-s.stock[i],s.store[i]);s.stock[i]+=n;s.store[i]-=n;note=n?P[i][0]+' restocked: '+n:s.stock[i]>=18?P[i][0]+' shelf is already full':'Storage is empty. Order from the Menu'}
+const first=()=>{const b=queue()[0];return b&&!b.path.length&&Math.hypot(b.g.position.x-8.4,b.g.position.z-4.5)<.2?b:null};
+function bill(){const b=first();if(!b)return;b.g.busy=t+.8;if(cashier)cashier.busy=t+.8;s.money+=b.total;s.sold+=b.count;note='Sale: +Rs '+b.total;b.state='out';b.path=leave(b);save()}
 const near=(x,z,d=2)=>Math.hypot(me.position.x-x,me.position.z-z)<d;
 function current(){
  if(near(11.8,4.5)&&first())return['Checkout',bill];
@@ -155,9 +161,8 @@ function update(dt){
   const list=[...Array(s.open).keys()].sort(()=>Math.random()-.5).slice(0,1+(Math.random()*3|0));
   const side=Math.random()<.5?-1:1;
   buyers.push({g:person(`hsl(${Math.random()*360|0},60%,48%)`,side*30,14),side,list,path:[{x:0,z:14},{x:0,z:7}],state:'shop',total:0,count:0,w:0})}
- let q=0;
- for(const b of[...buyers]){
-  if(b.state=='pay'){const spot={x:8.4,z:4.5+q++*1.1};if(Math.hypot(b.g.position.x-spot.x,b.g.position.z-spot.z)>.1&&!b.path.length)b.path=[spot]}
+  for(const b of[...buyers]){
+  if(b.state=='pay'&&!b.path.length){b.ticket=b.ticket||++tickets;const spot={x:8.4,z:4.5+queue().indexOf(b)*1.1};if(Math.hypot(b.g.position.x-spot.x,b.g.position.z-spot.z)>.1)b.path=[spot]}
   if(!walk(b.g,b.path,3*dt))continue;
   if(b.state=='out'){despawn(b.g);buyers.splice(buyers.indexOf(b),1)}
   else if(b.state=='shop'&&(b.w+=dt)>1){b.w=0;const i=b.at;
@@ -165,30 +170,32 @@ function update(dt){
    b.at=b.list.shift();
    if(b.at!=null)b.path=route(b.g.position,shelves[b.at].stand);
    else if(b.total){b.state='pay';b.path=route(b.g.position,{x:8.4,z:7})}
-   else{b.state='out';b.path=[{x:4,z:b.g.position.z},{x:0,z:8},{x:0,z:14},{x:b.side*30,z:14}]}}
+   else{b.state='out';b.path=leave(b)}}
  }
  if(s.cashier){cashier=cashier||person('#c2185b',11.8,4.5);cashier.rotation.y=-1.57;if(first()&&(cw+=dt)>2){cw=0;bill()}}
  if(s.stocker){stocker=stocker||person('#1565c0',-4,3);
   const i=shelves.findIndex((h,i)=>i<s.open&&s.stock[i]<6&&s.store[i]);
   if(i>=0){if(stocker.job!==i){stocker.job=i;stocker.path=route(stocker.position,shelves[i].stand);sw=0}
-   if(walk(stocker,stocker.path,3.5*dt)&&(stocker.busy=t+.2)&&(sw+=dt)>2){restock(i);stocker.job=null;sw=0}}}
+   if(walk(stocker,stocker.path,3.5*dt)&&(stocker.busy=t+.2)&&(sw+=dt)>2){restock(i);save();stocker.job=null;sw=0}}
+   else{stocker.job=null;stocker.path=[];sw=0}}
  animate();
  shelves.forEach((h,i)=>{h.g.visible=i<s.open;h.items.forEach((m,k)=>m.visible=k<s.stock[i])});
 }
 function rescue(){if(s.money<600&&s.stock.every(n=>!n)&&s.store.every(n=>!n)){s.money+=600;note='You received Rs 600 in aid'}}
+let sure=false;
 function openMenu(){rescue();
  menu.innerHTML='';
  const add=(text,f)=>{const b=document.createElement('button');b.textContent=text;b.onclick=()=>{f();save();openMenu()};menu.append(b)};
  const pay=(c,f)=>{if(s.money<c)return note='Not enough money';s.money-=c;f()};
- P.slice(0,s.open).forEach((p,i)=>add(`Order 18 ${p[0]}: Rs ${p[1]*18} (stored ${s.store[i]})`,()=>pay(p[1]*18,()=>s.store[i]+=18)));
+ P.slice(0,s.open).forEach((p,i)=>add(`Order 6 ${p[0]}: Rs ${p[1]*6} (stored ${s.store[i]})`,()=>pay(p[1]*6,()=>s.store[i]+=6)));
  if(s.open<6)add(`New shelf: ${P[s.open][0]} (Rs 3000)`,()=>pay(3000,()=>s.open++));
  if(!s.cashier)add('Hire cashier (Rs 4000)',()=>pay(4000,()=>s.cashier=true));
  if(!s.stocker)add('Hire stocker (Rs 4000)',()=>pay(4000,()=>s.stocker=true));
- add('New game',()=>{Object.assign(s,fresh());for(const b of buyers)despawn(b.g);buyers.length=0;for(const p of[cashier,stocker])if(p)despawn(p);cashier=stocker=null;note='New game started'});
- add('Close',()=>setTimeout(()=>menu.style.display='none'));
+ add(sure?'Tap again to erase progress':'New game',()=>{if(!sure){sure=true;return}sure=false;Object.assign(s,fresh());for(const b of buyers)despawn(b.g);buyers.length=0;for(const p of[cashier,stocker])if(p)despawn(p);cashier=stocker=null;note='New game started'});
+ add('Close',()=>{sure=false;setTimeout(()=>menu.style.display='none')});
  menu.style.display='grid';
 }
-mb.onclick=openMenu;
+mb.onclick=()=>{sure=false;openMenu()};
 let jx=0,jy=0,jid=null,lid=null,lx=0,yaw=0,keys={};
 const stick=e=>{const r=joy.getBoundingClientRect(),x=(e.clientX-r.x-52)/40,y=(e.clientY-r.y-52)/40,l=Math.max(1,Math.hypot(x,y));jx=x/l;jy=y/l;knob.style.transform=`translate(${jx*30}px,${jy*30}px)`};
 joy.onpointerdown=e=>{jid=e.pointerId;joy.setPointerCapture(jid);stick(e)};joy.onpointermove=e=>{if(e.pointerId===jid)stick(e)};joy.onpointerup=joy.onpointercancel=()=>{jid=null;jx=jy=0;knob.style.transform=''};
@@ -200,14 +207,9 @@ const clock=new T.Clock();
  if(menu.style.display!='grid'){update(dt);
   const f=-jy+(keys.w?1:0)-(keys.s?1:0),r=jx+(keys.d?1:0)-(keys.a?1:0),o=me.position;
   if(f||r){until=0;const dx=(-Math.sin(yaw)*f+Math.cos(yaw)*r)*(running?9:5)*dt,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*r)*(running?9:5)*dt;
-   const free=(x,z)=>!(x<-12.2&&z<-2.2&&z>-9.8)&&!(x>3.2&&x<7.4&&z>8.2)&&Math.abs(x)<90&&Math.abs(z)<90&&!inWall(x,z)&&!solids.some((a,i)=>(i==0||i<=s.open+1||i==solids.length-1||i==1)&&Math.abs(x-a[0])<a[2]&&Math.abs(z-a[1])<a[3]);
+   const free=(x,z)=>!(x>-14&&x<-12.2&&z<-2.2&&z>-9.8)&&!(x>3.2&&x<7.4&&z>8.2&&z<9.8)&&Math.abs(x)<90&&Math.abs(z)<90&&!inWall(x,z)&&!solids.some((a,i)=>(i==0||i<=s.open+1||i==solids.length-1||i==1)&&Math.abs(x-a[0])<a[2]&&Math.abs(z-a[1])<a[3]);
    const stuck=!free(o.x,o.z);if(stuck||free(o.x+dx,o.z))o.x+=dx;if(stuck||free(o.x,o.z+dz))o.z+=dz;me.rotation.y=Math.atan2(dx,dz);swing(me)}}
  const o=me.position;me.visible=view!=2;const far=view==1?13:7;
  if(view==2){C.position.set(o.x,o.y+1.9,o.z);C.lookAt(o.x-Math.sin(yaw),o.y+1.85,o.z-Math.cos(yaw))}else{let d=far;const hit=()=>wallSolids.some(a=>a[2]>2.5&&a[3]>2.5&&Math.abs(o.x+Math.sin(yaw)*d-a[0])<a[2]+.5&&Math.abs(o.z+Math.cos(yaw)*d-a[1])<a[3]+.5);
   while(d>1&&hit())d-=.5;C.position.set(o.x+Math.sin(yaw)*d,view==1?11:6.5,o.z+Math.cos(yaw)*d);C.lookAt(o.x,1.2,o.z)}
- scenery(dt);if(menu.style.display!='grid')world(dt);
- const c=current();act.textContent=c?c[0]:'—';act.style.opacity=c?1:.4;
- hud.innerHTML=`Rs ${s.money} | Items sold ${s.sold}<br>${note}`;
- R.render(S,C);
-})();
-onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
+ scen
