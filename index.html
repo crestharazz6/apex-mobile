@@ -3,20 +3,49 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Racing Game</title>
+  <title>3D Racing — Realistic</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+
+  <!-- HUD -->
   <div id="hud">
-    <div id="speed">0 km/h</div>
-    <div id="lap">Lap: 1</div>
-    <div id="timer">00:00</div>
+    <div class="hud-box">
+      <div id="speed">0</div>
+      <div class="unit">KM/H</div>
+    </div>
+    <div class="hud-box">
+      <div id="lap">LAP 1</div>
+      <div class="unit">BEST: --:--</div>
+    </div>
+    <div class="hud-box">
+      <div id="timer">00:00</div>
+      <div class="unit">TIME</div>
+    </div>
   </div>
+
+  <!-- Nitro bar -->
+  <div id="nitroWrap">
+    <div id="nitroBar"></div>
+  </div>
+
+  <!-- Countdown -->
+  <div id="countdown"></div>
+
+  <!-- Start Screen -->
   <div id="startScreen">
-    <h1>🏎️ 3D RACING</h1>
-    <p>W / ↑ = Accelerate &nbsp;|&nbsp; S / ↓ = Brake &nbsp;|&nbsp; A D / ← → = Steer</p>
+    <h1>🏎️ TURBO RACER</h1>
+    <p class="subtitle">3D Realistic Racing</p>
+    <div class="controls">
+      <div><kbd>W</kbd>/<kbd>↑</kbd> Accelerate</div>
+      <div><kbd>S</kbd>/<kbd>↓</kbd>/<kbd>Space</kbd> Brake</div>
+      <div><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Steer</div>
+      <div><kbd>Shift</kbd> Nitro Boost</div>
+      <div><kbd>R</kbd> Reset Car</div>
+    </div>
     <button id="startBtn">START RACE</button>
   </div>
+
   <canvas id="gameCanvas"></canvas>
 
   <script type="importmap">
