@@ -5,9 +5,9 @@ canvas{position:fixed;inset:0}
 button{border:0;border-radius:10px;padding:10px;background:#ffb000;color:#14312b;font:700 13px system-ui}
 #hud{top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:90px}
 #mb{position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);width:72px}
-#joy{left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);width:104px;height:104px;border-radius:50%;border:2px solid #fff6}
+#joy{box-sizing:border-box;padding:0;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);width:104px;height:104px;border-radius:50%;border:2px solid #fff6}
 #act{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 30px);width:112px;height:80px;border-radius:40px}
-#menu{left:8px;right:8px;top:18%;display:none;grid-template-columns:1fr 1fr;gap:8px}
+#menu{box-sizing:border-box;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 64px);max-height:calc(100% - 80px);overflow-y:auto;touch-action:pan-y;z-index:5;display:none;grid-template-columns:1fr 1fr;gap:8px}
 #pad{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 124px);display:grid;grid-template-columns:68px 68px;gap:8px}
 #pad button{height:48px;border-radius:24px;padding:0;touch-action:none}
-#knob{position:absolute;left:30px;top:30px;width:44px;height:44px;border-radius:50%;background:#ffb000;pointer-events:none}
+#knob{position:absolute;left:28px;top:28px;width:44px;height:44px;border-radius:50%;background:#ffb000;pointer-events:none}
