@@ -1,92 +1,132 @@
 <!DOCTYPE html>
-<html lang="ne">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Job Bazar Nepal</title>
 <style>
 *{box-sizing:border-box;font-family:sans-serif}
-body{margin:0;background:#0f172a;color:white;padding-bottom:80px}
+body{margin:0;background:#0f172a;color:white;padding-bottom:85px}
 header{padding:25px 18px;background:linear-gradient(135deg,#f59e0b,#ef4444);border-radius:0 0 28px 28px}
 header h1{margin:0;font-size:30px}
-header p{margin:5px 0 18px;opacity:.9}
-.search{background:white;border-radius:16px;padding:5px;display:flex}
-.search input{flex:1;border:0;outline:0;padding:12px;font-size:16px;border-radius:16px}
+.search{background:white;border-radius:16px;padding:5px;display:flex;margin-top:15px}
+.search input{flex:1;border:0;outline:0;padding:12px;font-size:16px;min-width:0}
 .search button{background:#0f172a;color:white;border:0;padding:0 18px;border-radius:12px}
 .cats{display:flex;gap:10px;overflow:auto;padding:16px}
 .cats button{white-space:nowrap;border:0;padding:10px 16px;border-radius:99px;background:#1e293b;color:white}
-.cats button:active{background:#f59e0b;color:black}
+.page{display:none}.page.active{display:block}
 .job{background:white;color:#111;margin:0 16px 14px;padding:18px;border-radius:20px;position:relative}
 .tag{position:absolute;top:15px;right:15px;background:#dcfce7;color:#166534;padding:5px 10px;border-radius:99px;font-size:12px;font-weight:bold}
-.job h3{margin:0 70px 8px 0}
 .salary{font-size:20px;font-weight:bold;color:#dc2626}
-.apply{display:block;text-align:center;background:#25D366;color:white;padding:13px;border-radius:13px;text-decoration:none;font-weight:bold}
-.post{margin:20px 16px;background:linear-gradient(135deg,#f59e0b,#ef4444);padding:20px;border-radius:20px;text-align:center}
-.post a{background:white;color:black;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:bold;display:inline-block}
-nav{position:fixed;bottom:0;left:0;right:0;background:white;color:#111;display:flex;justify-content:space-around;padding:12px;font-size:13px;text-align:center}
+.row{display:flex;gap:8px}
+.apply{flex:1;text-align:center;background:#25D366;color:white;padding:13px;border-radius:13px;text-decoration:none;font-weight:bold}
+.icon{border:0;background:#f1f5f9;padding:0 15px;border-radius:13px;font-size:18px}
+.card{margin:16px;background:white;color:#111;padding:20px;border-radius:20px}
+.card input{width:100%;padding:13px;margin:8px 0;border:1px solid #ddd;border-radius:12px}
+.main{width:100%;background:linear-gradient(135deg,#f59e0b,#ef4444);color:white;border:0;padding:14px;border-radius:13px;font-weight:bold}
+.empty{text-align:center;padding:40px 20px;opacity:.8}
+nav{position:fixed;bottom:0;left:0;right:0;background:white;color:#777;display:flex;justify-content:space-around;padding:10px;font-size:13px;text-align:center}
+nav div{cursor:pointer;padding:5px 12px;border-radius:12px}
+nav .on{color:#dc2626;font-weight:bold;background:#fee2e2}
+h2.title{padding:0 16px}
 </style>
 </head>
 <body>
 
 <header>
 <h1>🛒 Job Bazar</h1>
-<p>NEPAL • Aja ko jagir, aja nai apply</p>
+<p>NEPAL • Find a job, apply today</p>
 <div class="search">
-<input id="search" placeholder="Kun job khojeko?" onkeyup="khoj()">
-<button>Khoj</button>
+<input id="search" placeholder="Search jobs, city, company..." onkeyup="searchJobs()">
+<button onclick="searchJobs()">Search</button>
 </div>
 </header>
 
+<div id="home" class="page active">
 <div class="cats">
-<button onclick="filterCat('')">🔥 Sabai</button>
-<button onclick="filterCat('Salesman')">🛍️ Salesman</button>
+<button onclick="filterCat('')">🔥 All Jobs</button>
+<button onclick="filterCat('Sales')">🛍️ Sales</button>
 <button onclick="filterCat('Rider')">🏍️ Rider</button>
 <button onclick="filterCat('Cook')">👨‍🍳 Cook</button>
 <button onclick="filterCat('Driver')">🚗 Driver</button>
 <button onclick="filterCat('Hotel')">🏨 Hotel</button>
 </div>
-
 <div id="list"></div>
+</div>
 
-<div class="post">
-<h2>Staff chahiyo?</h2>
-<p>Free ma job halnus, manche afai aaucha</p>
-<a href="https://wa.me/9779741808625?text=Namaste, malai Job Bazar Nepal ma job halna chha">+ Job Halne</a>
+<div id="saved" class="page">
+<h2 class="title">❤️ Saved Jobs</h2>
+<div id="savedList"></div>
+</div>
+
+<div id="post" class="page">
+<div class="card">
+<h2>➕ Post a Job - Free</h2>
+<input id="pTitle" placeholder="Job title, e.g. Salesman Needed">
+<input id="pCompany" placeholder="Company / Shop name">
+<input id="pPlace" placeholder="Location, e.g. Kathmandu">
+<input id="pSalary" placeholder="Salary, e.g. Rs. 25,000">
+<input id="pPhone" placeholder="WhatsApp number, e.g. 9741808625">
+<button class="main" onclick="postJob()">Publish Job</button>
+<p id="postMsg"></p>
+</div>
+</div>
+
+<div id="profile" class="page">
+<div class="card">
+<h2>👤 My Profile</h2>
+<input id="name" placeholder="Your full name">
+<input id="phone" placeholder="Your phone number">
+<input id="skill" placeholder="Your skill, e.g. Driver, Cook">
+<button class="main" onclick="saveProfile()">Save Profile</button>
+<p id="msg"></p>
+</div>
 </div>
 
 <nav>
-<div>🏠<br>Home</div>
-<div>💼<br>Jobs</div>
-<div>➕<br>Post</div>
-<div>👤<br>Profile</div>
+<div id="n-home" class="on" onclick="showPage('home')">🏠<br>Home</div>
+<div id="n-saved" onclick="showPage('saved')">❤️<br>Saved</div>
+<div id="n-post" onclick="showPage('post')">➕<br>Post Job</div>
+<div id="n-profile" onclick="showPage('profile')">👤<br>Profile</div>
 </nav>
 
 <script>
-let jobs=[
-{title:"Salesman Chahiyo",company:"Mobile Pasal",place:"Kathmandu",salary:"Rs. 25,000",phone:"9779741808625"},
-{title:"Bike Rider Chahiyo",company:"Delivery Company",place:"Pokhara",salary:"Rs. 30,000",phone:"9779741808625"},
-{title:"Cook Chahiyo",company:"Hotel & Lodge",place:"Chitwan",salary:"Rs. 35,000",phone:"9779741808625"}
-];
+let jobs=JSON.parse(localStorage.getItem("jobs")||"[]");
+let saved=JSON.parse(localStorage.getItem("saved")||"[]");
 
-function dekha(data){
-document.getElementById("list").innerHTML=data.length?data.map(j=>`
-<div class="job">
-<span class="tag">NEW</span>
-<h3>${j.title}</h3>
-<p>🏢 ${j.company}<br>📍 ${j.place}</p>
-<p class="salary">${j.salary} <small>/mahina</small></p>
-<a class="apply" href="https://wa.me/${j.phone}?text=Namaste, malai ${j.title} ko lagi apply garna chha">WhatsApp ma Apply Garne</a>
-</div>`).join(""):"<p style='text-align:center'>Job bhetiyena 😢</p>";
+function card(j,i){
+return `<div class="job"><span class="tag">NEW</span>
+<h3>${j.title}</h3><p>🏢 ${j.company}<br>📍 ${j.place}</p>
+<p class="salary">${j.salary} <small>/month</small></p>
+<div class="row">
+<a class="apply" href="https://wa.me/977${j.phone}?text=Hello, I want to apply for ${j.title}">Apply on WhatsApp</a>
+<button class="icon" onclick="saveJob(${i})">${saved.includes(i)?"❤️":"🤍"}</button>
+<button class="icon" onclick="shareJob('${j.title}')">🔗</button>
+<button class="icon" onclick="deleteJob(${i})">🗑️</button>
+</div></div>`;
 }
-function khoj(){
-let q=document.getElementById("search").value.toLowerCase();
-dekha(jobs.filter(j=>(j.title+j.place+j.company).toLowerCase().includes(q)));
+function show(data){
+document.getElementById("list").innerHTML=data.length?
+data.map(j=>card(j,jobs.indexOf(j))).join(""):
+`<div class="empty"><h2>💼 No jobs yet</h2><p>Be the first to post a job</p></div>`;
 }
-function filterCat(c){
-dekha(jobs.filter(j=>j.title.includes(c)));
+function searchJobs(){let q=search.value.toLowerCase();showPage('home');show(jobs.filter(j=>(j.title+j.place+j.company).toLowerCase().includes(q)));}
+function filterCat(c){show(jobs.filter(j=>j.title.toLowerCase().includes(c.toLowerCase())));}
+function saveJob(i){saved.includes(i)?saved=saved.filter(x=>x!=i):saved.push(i);localStorage.setItem("saved",JSON.stringify(saved));show(jobs);showSaved();}
+function showSaved(){savedList.innerHTML=saved.length?saved.map(i=>card(jobs[i],i)).join(""):"<p style='text-align:center'>No saved jobs yet</p>";}
+function shareJob(t){navigator.share?navigator.share({title:"Job Bazar Nepal",text:t,url:location.href}):alert(location.href);}
+function deleteJob(i){if(confirm("Delete this job?")){jobs.splice(i,1);saved=[];localStorage.setItem("jobs",JSON.stringify(jobs));localStorage.setItem("saved","[]");show(jobs);}}
+function postJob(){
+if(!pTitle.value||!pPhone.value){postMsg.innerText="⚠️ Job title and WhatsApp number required";return;}
+jobs.unshift({title:pTitle.value,company:pCompany.value||"Job Bazar Nepal",place:pPlace.value||"Nepal",salary:pSalary.value||"Negotiable",phone:pPhone.value.replace(/\D/g,"").slice(-10)});
+localStorage.setItem("jobs",JSON.stringify(jobs));
+pTitle.value=pCompany.value=pPlace.value=pSalary.value=pPhone.value="";
+show(jobs);showPage('home');alert("✅ Job published!");
 }
-dekha(jobs);
+function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(id).classList.add("active");document.querySelectorAll("nav div").forEach(n=>n.classList.remove("on"));document.getElementById("n-"+id).classList.add("on");if(id=="saved")showSaved();window.scrollTo(0,0);}
+function saveProfile(){localStorage.setItem("profile",JSON.stringify({name:name.value,phone:phone.value,skill:skill.value}));msg.innerText="✅ Profile saved, "+name.value;}
+let p=JSON.parse(localStorage.getItem("profile")||"{}");name.value=p.name||"";phone.value=p.phone||"";skill.value=p.skill||"";
+show(jobs);
 </script>
-
 </body>
 </html>
