@@ -1,247 +1,59 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="ne">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Suraj Chand - Sheru Bhai Voice</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobChautari - Nepal Job</title>
 <style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  body{
-    background:#000;overflow:hidden;font-family:Arial,sans-serif;
-    display:flex;justify-content:center;align-items:center;height:100vh;
-  }
-  #wrap{
-    position:relative;
-    width:min(100vw,56.25vh);
-    height:min(177.78vw,100vh);
-    background:#000;
-  }
-  canvas{width:100%;height:100%;display:block}
-  #text{
-    position:absolute;bottom:9%;left:0;width:100%;
-    text-align:center;color:#fff;
-    font-size:clamp(24px,7vw,42px);
-    font-weight:bold;line-height:1.35;
-    padding:0 22px;
-    text-shadow:0 0 18px #00cfff,0 0 38px #ff6600;
-  }
-  #start{
-    position:absolute;top:50%;left:50%;
-    transform:translate(-50%,-50%);
-    font-size:26px;font-weight:bold;
-    padding:16px 34px;border:0;border-radius:50px;
-    background:#ffcc33;color:#000;cursor:pointer;
-    box-shadow:0 0 35px #ff8800;
-    z-index:10;
-  }
+body{font-family:sans-serif;background:#f4f6f8;margin:0}
+header{background:#0b6e4f;color:white;padding:20px;text-align:center}
+input{width:90%;padding:12px;margin:15px;border-radius:10px;border:1px solid #ccc;box-sizing:border-box}
+.job{background:white;margin:12px;padding:15px;border-radius:12px}
+.salary{color:#0b6e4f;font-weight:bold}
+a{background:#25D366;color:white;padding:10px 15px;border-radius:8px;text-decoration:none;display:inline-block}
 </style>
 </head>
 <body>
 
-<div id="wrap">
-  <canvas id="c" width="1080" height="1920"></canvas>
-  <div id="text">Tap gara, voice suru huncha</div>
-  <button id="start">▶ Play Voice</button>
+<header>
+<h1>☕ JobChautari</h1>
+<p>Nepal bhari ko jagir, eutai thau ma</p>
+</header>
+
+<input id="search" placeholder="Job khoja... Salesman, Driver, Cook" onkeyup="khoj()">
+
+<div id="list"></div>
+
+<div class="job" style="text-align:center">
+<h3>Tapai lai staff chahiyo?</h3>
+<p>JobChautari ma free ma job halnus</p>
+<a href="https://wa.me/9779741808625?text=Namaste, malai JobChautari ma job halna chha">Job Halne</a>
 </div>
 
 <script>
-const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d');
-const text = document.getElementById('text');
-const btn = document.getElementById('start');
-const W = 1080, H = 1920;
-
-const lines = [
-  {
-    show: "Kabhi to li hogi<br>Suraj ne Chand ki",
-    voice: "कभी तो ली होगी सूरज ने चाँद की"
-  },
-  {
-    show: "Tabhi to Chand<br>mein daag hai",
-    voice: "तभी तो चाँद में दाग है"
-  },
-  {
-    show: "Chand dobara<br>nahin di hogi",
-    voice: "चाँद दोबारा नहीं दी होगी"
-  },
-  {
-    show: "Tabhi to Suraj<br>mein aag hai 😂",
-    voice: "तभी तो सूरज में आग है"
-  }
+let jobs=[
+{title:"Salesman Chahiyo",place:"Kathmandu",salary:"Rs. 25,000",phone:"9779741808625"},
+{title:"Bike Rider Chahiyo",place:"Pokhara",salary:"Rs. 30,000",phone:"9779741808625"},
+{title:"Cook Chahiyo",place:"Chitwan",salary:"Rs. 35,000",phone:"9779741808625"}
 ];
 
-let current = -1;
-let lineStart = 0;
-let startTime = Date.now();
-
-let stars = [];
-for (let i = 0; i < 350; i++) {
-  stars.push({
-    x: Math.random() * W,
-    y: Math.random() * H,
-    s: Math.random() * 3 + 1,
-    p: Math.random() * 7
-  });
+function dekha(data){
+document.getElementById("list").innerHTML=data.map(j=>`
+<div class="job">
+<h3>${j.title}</h3>
+<p>📍 ${j.place}</p>
+<p class="salary">💰 ${j.salary}</p>
+<a href="https://wa.me/${j.phone}?text=Namaste, malai ${j.title} ko lagi apply garna chha">WhatsApp ma Apply</a>
+</div>`).join("");
 }
 
-function circle(x, y, r, color) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, 7);
-  ctx.fill();
+function khoj(){
+let q=document.getElementById("search").value.toLowerCase();
+dekha(jobs.filter(j=>(j.title+j.place).toLowerCase().includes(q)));
 }
 
-function speakLine(i) {
-  if (i >= lines.length) {
-    current = 4;
-    text.innerHTML = "😂";
-    text.style.fontSize = "130px";
-    btn.textContent = "↻ Replay";
-    btn.style.display = "block";
-    btn.style.top = "88%";
-    return;
-  }
-
-  current = i;
-  lineStart = Date.now();
-  text.innerHTML = lines[i].show;
-  text.style.fontSize = "clamp(24px,7vw,42px)";
-
-  let u = new SpeechSynthesisUtterance(lines[i].voice);
-  u.lang = "hi-IN";
-  u.rate = 0.72;    // Sheru Bhai style: bistarai
-  u.pitch = 0.45;   // Sheru Bhai style: gahiro bhari voice
-  u.volume = 1;
-
-  let voices = speechSynthesis.getVoices();
-  let sheruVoice =
-    voices.find(v => v.lang.startsWith("hi") && /male|hemant|ravi/i.test(v.name)) ||
-    voices.find(v => v.lang.startsWith("hi")) ||
-    voices.find(v => /male|david|daniel/i.test(v.name));
-
-  if (sheruVoice) u.voice = sheruVoice;
-
-  u.onend = () => setTimeout(() => speakLine(i + 1), 700);
-  speechSynthesis.speak(u);
-}
-
-btn.onclick = () => {
-  btn.style.display = "none";
-  speechSynthesis.cancel();
-  startTime = Date.now();
-  speakLine(0);
-};
-
-speechSynthesis.getVoices();
-speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
-
-function draw() {
-  let t = (Date.now() - startTime) / 1000;
-  let lt = (Date.now() - lineStart) / 1000;
-
-  // Background
-  let bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, "#01020d");
-  bg.addColorStop(0.55, "#07102e");
-  bg.addColorStop(1, "#220606");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // Stars
-  stars.forEach(s => {
-    ctx.globalAlpha = 0.35 + Math.abs(Math.sin(t * 2 + s.p)) * 0.65;
-    circle(s.x, s.y, s.s, "white");
-  });
-  ctx.globalAlpha = 1;
-
-  // CHAND - mathi right
-  let moonX = W * 0.68;
-  let moonY = H * 0.24 + Math.cos(t * 0.8) * 14;
-  let moonR = 165;
-
-  let moonGlow = ctx.createRadialGradient(moonX, moonY, 10, moonX, moonY, moonR * 2.7);
-  moonGlow.addColorStop(0, "rgba(210,230,255,0.95)");
-  moonGlow.addColorStop(0.4, "rgba(140,180,255,0.32)");
-  moonGlow.addColorStop(1, "rgba(140,180,255,0)");
-  circle(moonX, moonY, moonR * 2.7, moonGlow);
-
-  let moonBody = ctx.createRadialGradient(moonX - 50, moonY - 50, 10, moonX, moonY, moonR);
-  moonBody.addColorStop(0, "#ffffff");
-  moonBody.addColorStop(0.7, "#dbe9ff");
-  moonBody.addColorStop(1, "#9fb6d9");
-  circle(moonX, moonY, moonR, moonBody);
-
-  // Daag - Line 2 bata
-  if (current >= 1) {
-    let a = current == 1 ? Math.min(lt / 1.5, 1) : 1;
-    ctx.globalAlpha = a * 0.55;
-    circle(moonX - 48, moonY - 30, 34, "#66738c");
-    circle(moonX + 55, moonY + 48, 26, "#66738c");
-    circle(moonX + 14, moonY - 78, 19, "#77839c");
-    circle(moonX - 78, moonY + 65, 21, "#77839c");
-    ctx.globalAlpha = 1;
-  }
-
-  // SURAJ - bich left
-  let sunX = W * 0.32;
-  let sunY = H * 0.52 + Math.sin(t) * 12;
-  let sunR = 190;
-  let fire = current >= 3 ? Math.sin(t * 18) * 22 : Math.sin(t * 4) * 8;
-
-  let sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, sunR * 2.9 + fire);
-  sunGlow.addColorStop(0, "rgba(255,240,170,1)");
-  sunGlow.addColorStop(0.25, "rgba(255,170,0,0.85)");
-  sunGlow.addColorStop(0.55, "rgba(255,70,0,0.32)");
-  sunGlow.addColorStop(1, "rgba(255,0,0,0)");
-  circle(sunX, sunY, sunR * 2.9 + fire, sunGlow);
-
-  // Aag - Line 3 bata, Line 4 ma thulo
-  if (current >= 2) {
-    for (let i = 0; i < 44; i++) {
-      let a = i / 44 * Math.PI * 2 + t * 0.7;
-      let extra = current >= 3 ? 55 : 20;
-      let len = sunR + 40 + Math.sin(t * 10 + i) * 34 + extra;
-      ctx.strokeStyle = "rgba(255,120,0,0.75)";
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.moveTo(sunX + Math.cos(a) * sunR, sunY + Math.sin(a) * sunR);
-      ctx.lineTo(sunX + Math.cos(a) * len, sunY + Math.sin(a) * len);
-      ctx.stroke();
-    }
-  }
-
-  let sunBody = ctx.createRadialGradient(sunX - 50, sunY - 50, 10, sunX, sunY, sunR);
-  sunBody.addColorStop(0, "#fff7b0");
-  sunBody.addColorStop(0.6, "#ffcc33");
-  sunBody.addColorStop(1, "#ff6600");
-  circle(sunX, sunY, sunR, sunBody);
-
-  // Beam - Line 1 ma matra
-  if (current == 0) {
-    ctx.strokeStyle = "rgba(255,200,80," + (0.55 + Math.sin(t * 6) * 0.3) + ")";
-    ctx.lineWidth = 7;
-    ctx.setLineDash([18, 20]);
-    ctx.beginPath();
-    ctx.moveTo(sunX + sunR * 0.6, sunY - sunR * 0.7);
-    ctx.quadraticCurveTo(W * 0.75, H * 0.38, moonX - moonR * 0.7, moonY + moonR * 0.6);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  // Clouds
-  ctx.fillStyle = "rgba(255,255,255,0.08)";
-  for (let i = 0; i < 5; i++) {
-    let cx = ((t * 28 + i * 340) % (W + 420)) - 210;
-    let cy = H * 0.74 + i * 42;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 230, 42, 0, 0, 7);
-    ctx.fill();
-  }
-
-  requestAnimationFrame(draw);
-}
-
-draw();
+dekha(jobs);
 </script>
+
 </body>
 </html>
