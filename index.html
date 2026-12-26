@@ -30,6 +30,8 @@ nav div{cursor:pointer;padding:5px 12px;border-radius:12px}
 nav .on{color:#dc2626;font-weight:bold;background:#fee2e2}
 h2.title{padding:0 16px}
 </style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body>
 
@@ -51,13 +53,10 @@ h2.title{padding:0 16px}
 <button onclick="filterCat('Driver')">🚗 Driver</button>
 <button onclick="filterCat('Hotel')">🏨 Hotel</button>
 </div>
-<div id="list"></div>
+<div id="list"><div class="empty">Loading jobs...</div></div>
 </div>
 
-<div id="saved" class="page">
-<h2 class="title">❤️ Saved Jobs</h2>
-<div id="savedList"></div>
-</div>
+<div id="saved" class="page"><h2 class="title">❤️ Saved Jobs</h2><div id="savedList"></div></div>
 
 <div id="post" class="page">
 <div class="card">
@@ -91,42 +90,47 @@ h2.title{padding:0 16px}
 </nav>
 
 <script>
-let jobs=JSON.parse(localStorage.getItem("jobs")||"[]");
-let saved=JSON.parse(localStorage.getItem("saved")||"[]");
+firebase.initializeApp({
+apiKey:"AIzaSyAos3j5nLXrZyJrR3JBKAH5fVCC9_JjNi4",
+authDomain:"job-bazar-nepal.firebaseapp.com",
+projectId:"job-bazar-nepal",
+storageBucket:"job-bazar-nepal.firebasestorage.app",
+messagingSenderId:"519395017489",
+appId:"1:519395017489:web:0618fc32b721898358c2b0"
+});
+const db=firebase.firestore();
+let jobs=[],saved=JSON.parse(localStorage.getItem("saved")||"[]");
 
-function card(j,i){
+db.collection("jobs").orderBy("time","desc").onSnapshot(s=>{
+jobs=s.docs.map(d=>({id:d.id,...d.data()}));show(jobs);
+},e=>{list.innerHTML="<div class='empty'>⚠️ Firestore enable gareko chhainau jasto chha</div>";});
+
+function card(j){
 return `<div class="job"><span class="tag">NEW</span>
 <h3>${j.title}</h3><p>🏢 ${j.company}<br>📍 ${j.place}</p>
 <p class="salary">${j.salary} <small>/month</small></p>
 <div class="row">
 <a class="apply" href="https://wa.me/977${j.phone}?text=Hello, I want to apply for ${j.title}">Apply on WhatsApp</a>
-<button class="icon" onclick="saveJob(${i})">${saved.includes(i)?"❤️":"🤍"}</button>
+<button class="icon" onclick="saveJob('${j.id}')">${saved.includes(j.id)?"❤️":"🤍"}</button>
 <button class="icon" onclick="shareJob('${j.title}')">🔗</button>
-<button class="icon" onclick="deleteJob(${i})">🗑️</button>
 </div></div>`;
 }
-function show(data){
-document.getElementById("list").innerHTML=data.length?
-data.map(j=>card(j,jobs.indexOf(j))).join(""):
-`<div class="empty"><h2>💼 No jobs yet</h2><p>Be the first to post a job</p></div>`;
-}
+function show(data){list.innerHTML=data.length?data.map(card).join(""):`<div class="empty"><h2>💼 No jobs yet</h2><p>Be the first to post a job</p></div>`;}
 function searchJobs(){let q=search.value.toLowerCase();showPage('home');show(jobs.filter(j=>(j.title+j.place+j.company).toLowerCase().includes(q)));}
 function filterCat(c){show(jobs.filter(j=>j.title.toLowerCase().includes(c.toLowerCase())));}
-function saveJob(i){saved.includes(i)?saved=saved.filter(x=>x!=i):saved.push(i);localStorage.setItem("saved",JSON.stringify(saved));show(jobs);showSaved();}
-function showSaved(){savedList.innerHTML=saved.length?saved.map(i=>card(jobs[i],i)).join(""):"<p style='text-align:center'>No saved jobs yet</p>";}
+function saveJob(id){saved.includes(id)?saved=saved.filter(x=>x!=id):saved.push(id);localStorage.setItem("saved",JSON.stringify(saved));show(jobs);showSaved();}
+function showSaved(){let d=jobs.filter(j=>saved.includes(j.id));savedList.innerHTML=d.length?d.map(card).join(""):"<p style='text-align:center'>No saved jobs yet</p>";}
 function shareJob(t){navigator.share?navigator.share({title:"Job Bazar Nepal",text:t,url:location.href}):alert(location.href);}
-function deleteJob(i){if(confirm("Delete this job?")){jobs.splice(i,1);saved=[];localStorage.setItem("jobs",JSON.stringify(jobs));localStorage.setItem("saved","[]");show(jobs);}}
-function postJob(){
+async function postJob(){
 if(!pTitle.value||!pPhone.value){postMsg.innerText="⚠️ Job title and WhatsApp number required";return;}
-jobs.unshift({title:pTitle.value,company:pCompany.value||"Job Bazar Nepal",place:pPlace.value||"Nepal",salary:pSalary.value||"Negotiable",phone:pPhone.value.replace(/\D/g,"").slice(-10)});
-localStorage.setItem("jobs",JSON.stringify(jobs));
-pTitle.value=pCompany.value=pPlace.value=pSalary.value=pPhone.value="";
-show(jobs);showPage('home');alert("✅ Job published!");
+postMsg.innerText="Publishing...";
+await db.collection("jobs").add({title:pTitle.value,company:pCompany.value||"Job Bazar Nepal",place:pPlace.value||"Nepal",salary:pSalary.value||"Negotiable",phone:pPhone.value.replace(/\D/g,"").slice(-10),time:Date.now()});
+pTitle.value=pCompany.value=pPlace.value=pSalary.value=pPhone.value="";postMsg.innerText="";
+showPage('home');alert("✅ Job published for everyone!");
 }
 function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(id).classList.add("active");document.querySelectorAll("nav div").forEach(n=>n.classList.remove("on"));document.getElementById("n-"+id).classList.add("on");if(id=="saved")showSaved();window.scrollTo(0,0);}
 function saveProfile(){localStorage.setItem("profile",JSON.stringify({name:name.value,phone:phone.value,skill:skill.value}));msg.innerText="✅ Profile saved, "+name.value;}
 let p=JSON.parse(localStorage.getItem("profile")||"{}");name.value=p.name||"";phone.value=p.phone||"";skill.value=p.skill||"";
-show(jobs);
 </script>
 </body>
 </html>
