@@ -3,55 +3,88 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JobChautari - Nepal Job</title>
+<title>Job Bazar Nepal</title>
 <style>
-body{font-family:sans-serif;background:#f4f6f8;margin:0}
-header{background:#0b6e4f;color:white;padding:20px;text-align:center}
-input{width:90%;padding:12px;margin:15px;border-radius:10px;border:1px solid #ccc;box-sizing:border-box}
-.job{background:white;margin:12px;padding:15px;border-radius:12px}
-.salary{color:#0b6e4f;font-weight:bold}
-a{background:#25D366;color:white;padding:10px 15px;border-radius:8px;text-decoration:none;display:inline-block}
+*{box-sizing:border-box;font-family:sans-serif}
+body{margin:0;background:#0f172a;color:white;padding-bottom:80px}
+header{padding:25px 18px;background:linear-gradient(135deg,#f59e0b,#ef4444);border-radius:0 0 28px 28px}
+header h1{margin:0;font-size:30px}
+header p{margin:5px 0 18px;opacity:.9}
+.search{background:white;border-radius:16px;padding:5px;display:flex}
+.search input{flex:1;border:0;outline:0;padding:12px;font-size:16px;border-radius:16px}
+.search button{background:#0f172a;color:white;border:0;padding:0 18px;border-radius:12px}
+.cats{display:flex;gap:10px;overflow:auto;padding:16px}
+.cats button{white-space:nowrap;border:0;padding:10px 16px;border-radius:99px;background:#1e293b;color:white}
+.cats button:active{background:#f59e0b;color:black}
+.job{background:white;color:#111;margin:0 16px 14px;padding:18px;border-radius:20px;position:relative}
+.tag{position:absolute;top:15px;right:15px;background:#dcfce7;color:#166534;padding:5px 10px;border-radius:99px;font-size:12px;font-weight:bold}
+.job h3{margin:0 70px 8px 0}
+.salary{font-size:20px;font-weight:bold;color:#dc2626}
+.apply{display:block;text-align:center;background:#25D366;color:white;padding:13px;border-radius:13px;text-decoration:none;font-weight:bold}
+.post{margin:20px 16px;background:linear-gradient(135deg,#f59e0b,#ef4444);padding:20px;border-radius:20px;text-align:center}
+.post a{background:white;color:black;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:bold;display:inline-block}
+nav{position:fixed;bottom:0;left:0;right:0;background:white;color:#111;display:flex;justify-content:space-around;padding:12px;font-size:13px;text-align:center}
 </style>
 </head>
 <body>
 
 <header>
-<h1>☕ JobChautari</h1>
-<p>Nepal bhari ko jagir, eutai thau ma</p>
+<h1>🛒 Job Bazar</h1>
+<p>NEPAL • Aja ko jagir, aja nai apply</p>
+<div class="search">
+<input id="search" placeholder="Kun job khojeko?" onkeyup="khoj()">
+<button>Khoj</button>
+</div>
 </header>
 
-<input id="search" placeholder="Job khoja... Salesman, Driver, Cook" onkeyup="khoj()">
+<div class="cats">
+<button onclick="filterCat('')">🔥 Sabai</button>
+<button onclick="filterCat('Salesman')">🛍️ Salesman</button>
+<button onclick="filterCat('Rider')">🏍️ Rider</button>
+<button onclick="filterCat('Cook')">👨‍🍳 Cook</button>
+<button onclick="filterCat('Driver')">🚗 Driver</button>
+<button onclick="filterCat('Hotel')">🏨 Hotel</button>
+</div>
 
 <div id="list"></div>
 
-<div class="job" style="text-align:center">
-<h3>Tapai lai staff chahiyo?</h3>
-<p>JobChautari ma free ma job halnus</p>
-<a href="https://wa.me/9779741808625?text=Namaste, malai JobChautari ma job halna chha">Job Halne</a>
+<div class="post">
+<h2>Staff chahiyo?</h2>
+<p>Free ma job halnus, manche afai aaucha</p>
+<a href="https://wa.me/9779741808625?text=Namaste, malai Job Bazar Nepal ma job halna chha">+ Job Halne</a>
 </div>
+
+<nav>
+<div>🏠<br>Home</div>
+<div>💼<br>Jobs</div>
+<div>➕<br>Post</div>
+<div>👤<br>Profile</div>
+</nav>
 
 <script>
 let jobs=[
-{title:"Salesman Chahiyo",place:"Kathmandu",salary:"Rs. 25,000",phone:"9779741808625"},
-{title:"Bike Rider Chahiyo",place:"Pokhara",salary:"Rs. 30,000",phone:"9779741808625"},
-{title:"Cook Chahiyo",place:"Chitwan",salary:"Rs. 35,000",phone:"9779741808625"}
+{title:"Salesman Chahiyo",company:"Mobile Pasal",place:"Kathmandu",salary:"Rs. 25,000",phone:"9779741808625"},
+{title:"Bike Rider Chahiyo",company:"Delivery Company",place:"Pokhara",salary:"Rs. 30,000",phone:"9779741808625"},
+{title:"Cook Chahiyo",company:"Hotel & Lodge",place:"Chitwan",salary:"Rs. 35,000",phone:"9779741808625"}
 ];
 
 function dekha(data){
-document.getElementById("list").innerHTML=data.map(j=>`
+document.getElementById("list").innerHTML=data.length?data.map(j=>`
 <div class="job">
+<span class="tag">NEW</span>
 <h3>${j.title}</h3>
-<p>📍 ${j.place}</p>
-<p class="salary">💰 ${j.salary}</p>
-<a href="https://wa.me/${j.phone}?text=Namaste, malai ${j.title} ko lagi apply garna chha">WhatsApp ma Apply</a>
-</div>`).join("");
+<p>🏢 ${j.company}<br>📍 ${j.place}</p>
+<p class="salary">${j.salary} <small>/mahina</small></p>
+<a class="apply" href="https://wa.me/${j.phone}?text=Namaste, malai ${j.title} ko lagi apply garna chha">WhatsApp ma Apply Garne</a>
+</div>`).join(""):"<p style='text-align:center'>Job bhetiyena 😢</p>";
 }
-
 function khoj(){
 let q=document.getElementById("search").value.toLowerCase();
-dekha(jobs.filter(j=>(j.title+j.place).toLowerCase().includes(q)));
+dekha(jobs.filter(j=>(j.title+j.place+j.company).toLowerCase().includes(q)));
 }
-
+function filterCat(c){
+dekha(jobs.filter(j=>j.title.includes(c)));
+}
 dekha(jobs);
 </script>
 
