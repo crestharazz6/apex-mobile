@@ -7,63 +7,90 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
 body{background:#000;height:100vh;display:flex;justify-content:center;align-items:center;color:#fff;overflow:hidden}
-.screen{width:min(100vw,56.25vh);aspect-ratio:9/16;background:linear-gradient(#1b2a4a,#0d1526);position:relative;overflow:hidden;text-align:center}
-.city{position:absolute;bottom:0;left:0;right:0;height:28%;background:#0a0f1c}
-.big{position:absolute;top:7%;left:0;right:0;font-size:clamp(28px,8vw,44px);font-weight:900;color:#ffd23f;text-shadow:3px 3px 0 #000;padding:0 15px}
-.stage{position:absolute;bottom:24%;left:0;right:0;display:flex;justify-content:center;align-items:flex-end;gap:35px}
-.boy{width:90px}
-.obj{width:110px;height:110px;background:#fff;color:#000;border-radius:18px;display:flex;justify-content:center;align-items:center;font-size:22px;font-weight:900;border:4px solid #000;padding:10px}
-.obj.red{background:#ff4f4f;color:#fff}
-.sub{position:absolute;bottom:7%;left:0;right:0;padding:0 22px;font-size:clamp(19px,5.5vw,27px);font-weight:800;line-height:1.45;text-shadow:2px 2px 0 #000}
-.anim{animation:simple .5s ease both}
-@keyframes simple{from{opacity:0;transform:translateY(25px)}to{opacity:1;transform:translateY(0)}}
+.screen{width:min(100vw,56.25vh);aspect-ratio:9/16;background:linear-gradient(#24365e,#0d1526);position:relative;overflow:hidden;text-align:center}
+.screen.zoom{animation:zoom 5s ease both}
+@keyframes zoom{from{transform:scale(1)}to{transform:scale(1.12)}}
+.moon{position:absolute;top:5%;right:10%;width:55px;height:55px;background:#ffeeb0;border-radius:50%;box-shadow:0 0 40px #ffeeb0}
+.city{position:absolute;bottom:18%;left:0;width:200%;height:180px;background:repeating-linear-gradient(90deg,#0a0f1c 0 55px,transparent 55px 75px);animation:cityMove 6s linear infinite}
+@keyframes cityMove{to{transform:translateX(-150px)}}
+.ground{position:absolute;bottom:0;left:0;right:0;height:20%;background:#070b14}
+.big{position:absolute;top:6%;left:0;right:0;font-size:clamp(28px,8vw,44px);font-weight:900;color:#ffd23f;text-shadow:3px 3px 0 #000;z-index:3;padding:0 15px}
+.stage{position:absolute;bottom:19%;left:0;right:0;display:flex;justify-content:center;align-items:flex-end;gap:30px;z-index:2}
+.boyWrap{animation:walkIn 1s ease both}
+@keyframes walkIn{from{transform:translateX(-160px)}to{transform:translateX(0)}}
+.boy{width:105px;animation:bob .45s ease-in-out infinite alternate;overflow:visible}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-7px)}}
+.armR{transform-origin:72px 65px;animation:wave .5s ease-in-out infinite alternate}
+@keyframes wave{from{transform:rotate(-8deg)}to{transform:rotate(28deg)}}
+.legL{transform-origin:42px 112px;animation:leg .45s ease-in-out infinite alternate}
+.legR{transform-origin:60px 112px;animation:leg .45s ease-in-out infinite alternate-reverse}
+@keyframes leg{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+.obj{width:120px;height:120px;background:#fff;color:#000;border-radius:20px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:23px;font-weight:900;border:4px solid #000;animation:float .8s ease-in-out infinite alternate;box-shadow:0 15px 30px rgba(0,0,0,.5)}
+@keyframes float{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-14px) rotate(2deg)}}
+.obj.red{background:#ff4f4f;color:#fff;animation:shake .18s linear infinite}
+@keyframes shake{0%{transform:translateX(-3px)}50%{transform:translateX(3px)}100%{transform:translateX(-3px)}}
+.obj small{font-size:14px;margin-top:6px}
+.sub{position:absolute;bottom:5%;left:0;right:0;padding:0 22px;font-size:clamp(19px,5.5vw,27px);font-weight:800;line-height:1.45;text-shadow:2px 2px 0 #000;z-index:3}
+.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.6) translateY(30px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.rain{position:absolute;inset:0;display:none;z-index:1}
+.rain.on{display:block}
+.rain i{position:absolute;top:-20px;width:2px;height:18px;background:#9fd4ff;opacity:.7;animation:fall .7s linear infinite}
+@keyframes fall{to{transform:translateY(110vh)}}
 button{position:fixed;bottom:18px;background:#fff;color:#000;border:none;padding:12px 34px;border-radius:30px;font-size:16px;font-weight:800;cursor:pointer;z-index:5}
 </style>
 </head>
 <body>
-
-<div class="screen">
-  <div class="city"></div>
+<div class="screen" id="screen">
+  <div class="moon"></div><div class="city"></div><div class="ground"></div>
+  <div class="rain" id="rain"></div>
   <div id="big" class="big">वाईफाई vs प्यार</div>
   <div class="stage">
+    <div class="boyWrap" id="boyWrap">
     <svg class="boy" viewBox="0 0 100 180">
       <circle cx="50" cy="28" r="24" fill="#f2c29b" stroke="#000" stroke-width="4"/>
-      <circle cx="42" cy="26" r="3" fill="#000"/><circle cx="58" cy="26" r="3" fill="#000"/>
+      <path d="M26 24 Q50 -4 74 24 L74 14 Q50 2 26 14Z" fill="#111"/>
+      <circle cx="42" cy="28" r="3" fill="#000"/><circle cx="58" cy="28" r="3" fill="#000"/>
       <path id="mouth" d="M40 40 Q50 48 60 40" stroke="#000" stroke-width="4" fill="none"/>
       <rect x="28" y="55" width="44" height="58" rx="8" fill="#ff7a1a" stroke="#000" stroke-width="4"/>
-      <path d="M28 72 L8 100 M72 72 L92 100" stroke="#000" stroke-width="7" stroke-linecap="round"/>
-      <path d="M40 113 L34 165 M60 113 L68 165" stroke="#222" stroke-width="10" stroke-linecap="round"/>
-    </svg>
-    <div id="obj" class="obj">WiFi</div>
+      <path d="M28 65 L8 95" stroke="#000" stroke-width="7" stroke-linecap="round"/>
+      <path class="armR" d="M72 65 L94 45" stroke="#000" stroke-width="7" stroke-linecap="round"/>
+      <path class="legL" d="M42 112 L36 165" stroke="#222" stroke-width="10" stroke-linecap="round"/>
+      <path class="legR" d="M60 112 L68 165" stroke="#222" stroke-width="10" stroke-linecap="round"/>
+    </svg></div>
+    <div id="obj" class="obj">WiFi<small>Slow...</small></div>
   </div>
   <div id="sub" class="sub">Play दबाओ</div>
 </div>
 <button onclick="play()">Play</button>
-
 <script>
+const rain=document.getElementById('rain');
+for(let k=0;k<70;k++){let i=document.createElement('i');i.style.left=Math.random()*100+'%';i.style.animationDelay=Math.random()+'s';rain.appendChild(i);}
 const scenes=[
- {big:"ठीक हो जाता है!",obj:"WiFi",red:0,sad:0,sub:"वाईफाई स्लो हो जाए, तो राउटर रिस्टार्ट करने से ठीक हो जाता है!",d:4000},
- {big:"ठीक हो जाता है!",obj:"Mobile",red:0,sad:0,sub:"मोबाइल हैंग हो जाए, तो रिस्टार्ट करने से ठीक हो जाता है!",d:4000},
- {big:"ठीक हो जाता है!",obj:"Game",red:0,sad:0,sub:"गेम लैग हो जाए, तो दोबारा खेलने से ठीक हो जाता है!",d:4000},
- {big:"लेकिन मेरे भाई...",obj:"Seen",red:1,sad:1,sub:"लेकिन मेरे भाई...",d:2500},
- {big:"सीन!",obj:"Seen",red:1,sad:1,sub:"एक बार प्यार में 'सीन' करके रिप्लाई न आए, तो रिस्टार्ट भी काम नहीं करता!",d:5000},
- {big:"Follow करो",obj:"",red:0,sad:0,sub:"ऐसे ही वीडियो के लिए फॉलो करो",d:3000},
+ {big:"ठीक हो जाता है!",obj:"WiFi",small:"Restart",red:0,sad:0,rain:0,zoom:0,sub:"वाईफाई स्लो हो जाए, तो राउटर रिस्टार्ट करने से ठीक हो जाता है!",d:4000},
+ {big:"ठीक हो जाता है!",obj:"Mobile",small:"Hang...",red:0,sad:0,rain:0,zoom:0,sub:"मोबाइल हैंग हो जाए, तो रिस्टार्ट करने से ठीक हो जाता है!",d:4000},
+ {big:"ठीक हो जाता है!",obj:"Game",small:"Lag...",red:0,sad:0,rain:0,zoom:0,sub:"गेम लैग हो जाए, तो दोबारा खेलने से ठीक हो जाता है!",d:4000},
+ {big:"लेकिन मेरे भाई...",obj:"Chat",small:"Typing...",red:0,sad:1,rain:1,zoom:1,sub:"लेकिन मेरे भाई...",d:2800},
+ {big:"सीन!",obj:"Seen",small:"No Reply",red:1,sad:1,rain:1,zoom:1,sub:"एक बार प्यार में 'सीन' करके रिप्लाई न आए, तो रिस्टार्ट भी काम नहीं करता!",d:5200},
+ {big:"Follow करो",obj:"",small:"",red:0,sad:0,rain:0,zoom:0,sub:"ऐसे ही वीडियो के लिए फॉलो करो",d:3000},
 ];
 let i=0,timer;
-const big=document.getElementById('big'),obj=document.getElementById('obj'),
-sub=document.getElementById('sub'),mouth=document.getElementById('mouth');
-
+const big=document.getElementById('big'),obj=document.getElementById('obj'),sub=document.getElementById('sub'),
+mouth=document.getElementById('mouth'),screen=document.getElementById('screen'),boyWrap=document.getElementById('boyWrap');
 function show(){
-  if(i>=scenes.length)return;
-  const sc=scenes[i];
-  big.textContent=sc.big;
-  obj.textContent=sc.obj;
-  obj.style.display=sc.obj?"flex":"none";
-  obj.className="obj anim"+(sc.red?" red":"");
-  sub.textContent=sc.sub;
-  mouth.setAttribute("d",sc.sad?"M40 46 Q50 38 60 46":"M40 40 Q50 48 60 40");
-  [big,sub].forEach(e=>{e.classList.remove('anim');void e.offsetWidth;e.classList.add('anim')});
-  i++;timer=setTimeout(show,sc.d);
+ if(i>=scenes.length)return;const sc=scenes[i];
+ big.textContent=sc.big;
+ obj.innerHTML=sc.obj+(sc.small?"<small>"+sc.small+"</small>":"");
+ obj.style.display=sc.obj?"flex":"none";
+ obj.className="obj"+(sc.red?" red":"");
+ sub.textContent=sc.sub;
+ mouth.setAttribute("d",sc.sad?"M40 46 Q50 38 60 46":"M40 40 Q50 48 60 40");
+ rain.className="rain"+(sc.rain?" on":"");
+ screen.classList.remove('zoom');void screen.offsetWidth;
+ if(sc.zoom)screen.classList.add('zoom');
+ boyWrap.classList.remove('boyWrap');void boyWrap.offsetWidth;boyWrap.classList.add('boyWrap');
+ [big,sub].forEach(e=>{e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')});
+ i++;timer=setTimeout(show,sc.d);
 }
 function play(){clearTimeout(timer);i=0;show();}
 </script>
