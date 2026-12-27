@@ -2,229 +2,26 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Job Bazar Nepal</title>
-<style>
-*{box-sizing:border-box;font-family:sans-serif;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#f3f0ff;padding-bottom:80px;color:#1e1b2e}
-@keyframes fadeUp{from{opacity:0;transform:translateY(25px)}to{opacity:1;transform:none}}
-@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
-@keyframes slideIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
-button,a,.cat,nav div{transition:.2s}button:active,a:active,.cat:active{transform:scale(.93)}
-header{background:linear-gradient(135deg,#6d28d9,#0d9488);padding:16px;position:sticky;top:0;z-index:9;border-radius:0 0 22px 22px}
-.logo{color:white;font-size:25px;font-weight:bold;margin-bottom:11px;display:flex;justify-content:space-between}
-.logo span{background:#facc15;color:#1e1b2e;padding:2px 9px;border-radius:99px}
-.search{background:white;border-radius:99px;display:flex;overflow:hidden}
-.search input{flex:1;border:0;outline:0;padding:13px 16px;min-width:0}
-.search button{background:#fff;border:0;font-size:18px;padding:0 16px}
-.banner{margin:14px;color:white;padding:24px;border-radius:20px;min-height:108px;animation:fadeUp .5s}
-.banner h2{margin:0}.banner .bigIcon{font-size:42px;float:right;animation:float 2s infinite}
-.dots{text-align:center}.dots span{display:inline-block;width:8px;height:8px;background:#c4b5fd;border-radius:50%;margin:2px;transition:.3s}.dots .on{background:#6d28d9;width:22px;border-radius:99px}
-.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:8px 12px;text-align:center;font-size:13px}
-.cat{background:white;padding:14px 5px;border-radius:16px;cursor:pointer;animation:fadeUp .5s both}.cat div{font-size:28px}
-.flash{margin:16px 14px 8px;display:flex;justify-content:space-between;align-items:center}
-.flash h3{margin:0;color:#6d28d9}.timer{background:#6d28d9;color:white;padding:5px 10px;border-radius:99px;font-weight:bold}
-.sort{margin:0 12px 10px;display:flex;gap:8px}.sort button{flex:1;border:0;background:white;padding:10px;border-radius:99px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;padding:0 12px}
-.job{background:white;border-radius:18px;overflow:hidden;cursor:pointer;animation:fadeUp .55s both;box-shadow:0 4px 14px #6d28d91a}
-.job:active{transform:scale(.97)}
-.pic{height:95px;background:linear-gradient(135deg,#ede9fe,#ccfbf1);display:flex;align-items:center;justify-content:center;font-size:46px}
-.info{padding:11px}.info h4{margin:0 0 6px;font-size:15px}
-.place{color:#777;font-size:13px}.salary{color:#0d9488;font-weight:bold;font-size:17px;margin:7px 0}
-.stars{color:#f59e0b;font-size:13px}
-.apply{display:block;text-align:center;background:linear-gradient(90deg,#6d28d9,#0d9488);color:white;padding:9px;border-radius:99px;text-decoration:none;font-weight:bold}
-.page{display:none}.page.active{display:block;animation:slideIn .35s}
-.card{margin:14px;background:white;padding:20px;border-radius:20px;animation:fadeUp .45s}
-.card input,.card select{width:100%;padding:13px;margin:8px 0;border:1.5px solid #e5e0ff;border-radius:13px;outline:0;background:white;font-size:15px}
-.card input:focus,.card select:focus{border-color:#6d28d9}
-label{font-size:13px;color:#6d28d9;font-weight:bold}
-.main{width:100%;background:linear-gradient(90deg,#6d28d9,#0d9488);color:white;border:0;padding:14px;border-radius:99px;font-weight:bold;font-size:16px}
-.ghost{width:100%;background:#ede9fe;color:#6d28d9;border:0;padding:13px;border-radius:99px;font-weight:bold;margin-top:9px}
-.danger{width:100%;background:#fee2e2;color:#dc2626;border:0;padding:13px;border-radius:99px;font-weight:bold;margin-top:9px}
-.empty{text-align:center;padding:40px;color:#777;grid-column:1/3;animation:fadeUp .5s}
-.avatar{width:88px;height:88px;border-radius:50%;background:linear-gradient(135deg,#6d28d9,#0d9488);color:white;font-size:38px;font-weight:bold;display:flex;align-items:center;justify-content:center;margin:0 auto;animation:pop .5s;border:4px solid #facc15}
-.profileBox{text-align:center}.profileBox h2{margin:12px 0 4px}
-.badge2{display:inline-block;background:#dcfce7;color:#166534;padding:5px 12px;border-radius:99px;font-size:13px;font-weight:bold}
-.infoRow{background:#f5f3ff;padding:13px;border-radius:13px;margin:9px 0;text-align:left}
-.voucher{border:2px dashed #6d28d9;border-radius:14px;padding:14px;margin:10px 0;display:flex;justify-content:space-between;align-items:center}
-.voucher button{background:#6d28d9;color:white;border:0;padding:9px 14px;border-radius:99px}
-nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:9px;border-top:1px solid #eee;font-size:12px;text-align:center;color:#777;z-index:9}
-nav div{cursor:pointer;position:relative;padding:4px 10px;border-radius:12px}
-nav .on{color:#6d28d9;font-weight:bold;background:#ede9fe;animation:pop .35s}
-.badge{position:absolute;top:-5px;right:0;background:#ef4444;color:white;border-radius:50%;padding:1px 6px;font-size:11px}
-#detail{display:none;position:fixed;inset:0;background:white;z-index:20;overflow:auto;padding-bottom:85px;animation:slideIn .3s}
-#detail .big{height:220px;background:linear-gradient(135deg,#ede9fe,#ccfbf1);display:flex;align-items:center;justify-content:center;font-size:100px}
-.back{position:absolute;top:14px;left:14px;background:white;border:0;width:42px;height:42px;border-radius:50%;font-size:20px;box-shadow:0 3px 10px #0002}
-.detailBar{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;gap:8px;padding:10px;border-top:1px solid #eee}
-.detailBar button,.detailBar a{flex:1;text-align:center;padding:13px;border-radius:99px;border:0;font-weight:bold;text-decoration:none}
-.toast{position:fixed;left:50%;bottom:95px;transform:translateX(-50%);background:#1e1b2e;color:white;padding:12px 20px;border-radius:99px;z-index:30;animation:pop .35s;display:none;white-space:nowrap}
-</style>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JHIM JHIM - Animation</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
+<canvas id="rain"></canvas>
 
-<header>
-<div class="logo"><div>Job<span>Bazar</span></div><div onclick="showPage('notify')" style="cursor:pointer">🔔</div></div>
-<div class="search"><input id="searchBox" placeholder="Search job, city, company..." onkeyup="searchJobs()"><button>🔍</button></div>
-</header>
-
-<div id="home" class="page active">
-<div class="banner" id="banner"></div><div class="dots" id="dots"></div>
-<div class="cats" id="homeCats"></div>
-<div class="flash"><h3>⚡ Hiring Today</h3><span class="timer" id="timer">--:--:--</span></div>
-<div class="sort"><button onclick="sortJobs('new')">🆕 Newest</button><button onclick="sortJobs('high')">💰 Salary High</button><button onclick="sortJobs('low')">Salary Low</button></div>
-<div id="list" class="grid"><div class="empty">⏳ Loading...</div></div>
+<div class="stage">
+  <div id="sceneText" class="text"></div>
+  <div id="subText" class="sub"></div>
 </div>
 
-<div id="catsPage" class="page"><h3 style="padding:0 14px">📂 Categories</h3><div class="cats" id="catGrid"></div></div>
-
-<div id="cart" class="page"><h3 style="padding:0 14px">❤️ Saved Jobs</h3><div id="savedList" class="grid"></div>
-<h3 style="padding:0 14px">📦 My Applications</h3><div id="appList"></div></div>
-
-<div id="notify" class="page"><div class="card"><h2>🔔 Notifications</h2><p>🎉 Welcome to Job Bazar Nepal</p><p>⚡ New jobs are added every day</p><p>🎟️ Claim your free voucher</p></div></div>
-
-<div id="voucher" class="page"><div class="card"><h2>🎟️ My Vouchers</h2><p>🪙 Coins: <b id="coins">0</b></p>
-<div class="voucher"><div><b>FREE POST</b><br><small>Post 1 job free</small></div><button onclick="claim(this)">Claim</button></div>
-<div class="voucher"><div><b>FEATURED</b><br><small>Job on top for 1 day</small></div><button onclick="claim(this)">Claim</button></div></div></div>
-
-<div id="post" class="page"><div class="card"><h2>➕ Post a Job - Free</h2>
-<label>Job Category</label>
-<select id="pCategory"><option>Sales</option><option>Rider</option><option>Cook</option><option>Driver</option><option>Hotel</option><option>Shop</option><option>Teacher</option><option>Cleaner</option><option>Other</option></select>
-<input id="pTitle" placeholder="Job title, e.g. Salesman Needed">
-<input id="pCompany" placeholder="Company / Shop name">
-<input id="pPlace" placeholder="Location, e.g. Kathmandu">
-<input id="pSalary" placeholder="Salary in numbers only, e.g. 25000" inputmode="numeric">
-<input id="pPhone" placeholder="WhatsApp number, e.g. 98XXXXXXXX" maxlength="10" inputmode="numeric">
-<button class="main" onclick="postJob()">🚀 Publish Job</button><p id="postMsg"></p></div></div>
-
-<div id="profile" class="page">
-<div class="card profileBox" id="profileView" style="display:none">
-<div class="avatar" id="avatar">?</div>
-<h2 id="vName"></h2><span class="badge2">✅ Verified Account</span>
-<p>🪙 Coins: <b id="coins2">0</b></p>
-<div class="infoRow">📱 <b>Phone:</b> <span id="vPhone"></span></div>
-<div class="infoRow">📍 <b>Address:</b> <span id="vAddress"></span></div>
-<div class="infoRow">🛠️ <b>Skill:</b> <span id="vSkill"></span></div>
-<button class="main" onclick="editProfile()">✏️ Edit Profile</button>
-<button class="ghost" onclick="showPage('cart')">📦 My Applications</button>
-<button class="ghost" onclick="showPage('voucher')">🎟️ My Vouchers</button>
-<button class="danger" onclick="logout()">🚪 Logout</button>
+<div class="controls">
+  <button onclick="playAnim()">▶ Play</button>
+  <button onclick="pauseAnim()">⏸ Pause</button>
+  <button onclick="restartAnim()">↻ Restart</button>
 </div>
+<div class="progress"><div id="bar"></div></div>
 
-<div class="card" id="profileForm">
-<h2>👤 Create Your Account</h2>
-<label>Full Name</label><input id="uName" placeholder="Enter your full name">
-<label>Phone Number</label><input id="uPhone" placeholder="e.g. 98XXXXXXXX" maxlength="10" inputmode="numeric">
-<label>Address</label><input id="uAddress" placeholder="e.g. Kathmandu, Baneshwor">
-<label>Select Your Skill</label>
-<select id="uSkill">
-<option value="">-- Select Skill --</option>
-<option>🛍️ Sales</option><option>🏍️ Rider / Delivery</option><option>👨‍🍳 Cook</option>
-<option>🚗 Driver</option><option>🏨 Hotel Staff</option><option>🏪 Shop Helper</option>
-<option>👩‍🏫 Teacher</option><option>🧹 Cleaner</option><option>💻 Computer / IT</option>
-<option>🔧 Technician</option><option>💇 Beautician</option><option>📦 Helper / Labour</option>
-<option>🛡️ Security Guard</option><option>✨ Other</option>
-</select>
-<button class="main" onclick="saveProfile()">💾 Save Account</button><p id="msg"></p>
-</div>
-</div>
-
-<div id="detail"></div><div class="toast" id="toast"></div>
-
-<nav>
-<div id="n-home" class="on" onclick="showPage('home')">🏠<br>Home</div>
-<div id="n-catsPage" onclick="showPage('catsPage')">📂<br>Category</div>
-<div id="n-cart" onclick="showPage('cart')">❤️<br>Saved<span class="badge" id="cartBadge">0</span></div>
-<div id="n-post" onclick="showPage('post')">➕<br>Post</div>
-<div id="n-profile" onclick="showPage('profile')">👤<br>Account</div>
-</nav>
-
-<script>
-const $=id=>document.getElementById(id);
-firebase.initializeApp({apiKey:"AIzaSyAos3j5nLXrZyJrR3JBKAH5fVCC9_JjNi4",authDomain:"job-bazar-nepal.firebaseapp.com",projectId:"job-bazar-nepal",storageBucket:"job-bazar-nepal.firebasestorage.app",messagingSenderId:"519395017489",appId:"1:519395017489:web:0618fc32b721898358c2b0"});
-const db=firebase.firestore();
-let jobs=[],saved=JSON.parse(localStorage.getItem("saved")||"[]"),apps=JSON.parse(localStorage.getItem("apps")||"[]"),coin=+localStorage.getItem("coins")||0;
-function toast(t){$("toast").innerText=t;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2200);}
-function validPhone(p){return /^(97|98)\d{8}$/.test(String(p||""));}
-
-let banners=[["🔥 Hiring Now!","Apply free on WhatsApp","💼","linear-gradient(90deg,#6d28d9,#9333ea)"],["🏍️ Rider Jobs","Hiring in Kathmandu Valley","🛵","linear-gradient(90deg,#0d9488,#22c55e)"],["🎟️ Free Job Post","Post your job in 1 minute","🚀","linear-gradient(90deg,#db2777,#f59e0b)"]],bi=0;
-function slide(){$("banner").style.background=banners[bi][3];$("banner").innerHTML=`<span class="bigIcon">${banners[bi][2]}</span><h2>${banners[bi][0]}</h2><p>${banners[bi][1]}</p>`;$("dots").innerHTML=banners.map((_,i)=>`<span class="${i==bi?'on':''}"></span>`).join("");bi=(bi+1)%banners.length;}
-slide();setInterval(slide,3000);
-setInterval(()=>{let e=new Date();e.setHours(23,59,59);let s=Math.floor((e-new Date())/1000);$("timer").innerText=[s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,"0")).join(":");},1000);
-
-let cats=[["","🔥","All"],["Sales","🛍️","Sales"],["Rider","🏍️","Rider"],["Cook","👨‍🍳","Cook"],["Driver","🚗","Driver"],["Hotel","🏨","Hotel"],["Shop","🏪","Shop"],["Teacher","👩‍🏫","Teacher"]];
-$("homeCats").innerHTML=cats.map((c,i)=>`<div class="cat" style="animation-delay:${i*0.06}s" onclick="filterCat('${c[0]}')"><div>${c[1]}</div>${c[2]}</div>`).join("");
-$("catGrid").innerHTML=$("homeCats").innerHTML;
-
-db.collection("jobs").orderBy("time","desc").onSnapshot(s=>{
-jobs=s.docs.map(d=>({id:d.id,...d.data()})).filter(j=>validPhone(j.phone)&&j.title&&j.title.length>=5);
-show(jobs);updateCart();});
-function iconFor(t){t=(t||"").toLowerCase();return t.includes("rider")?"🏍️":t.includes("cook")?"👨‍🍳":t.includes("driver")?"🚗":t.includes("hotel")?"🏨":t.includes("sales")?"🛍️":t.includes("teacher")?"👩‍🏫":"💼";}
-function card(j,i){return `<div class="job" style="animation-delay:${i*0.07}s" onclick="openJob('${j.id}')"><div class="pic">${iconFor(j.category||j.title)}</div><div class="info">
-<h4>${j.title}</h4><div class="stars">★★★★★ <span style="color:#999">New</span></div>
-<div class="place">📍 ${j.place}</div><div class="salary">${j.salary}</div><span class="apply">Apply Now →</span></div></div>`;}
-function show(d){$("list").innerHTML=d.length?d.map(card).join(""):"<div class='empty'>💼 No jobs yet. Post the first job!</div>";}
-function searchJobs(){let q=$("searchBox").value.toLowerCase();show(jobs.filter(j=>(j.title+j.place+j.company).toLowerCase().includes(q)));}
-function filterCat(c){showPage('home');show(jobs.filter(j=>((j.category||"")+j.title).toLowerCase().includes(c.toLowerCase())));}
-function num(s){return +String(s).replace(/\D/g,"")||0;}
-function sortJobs(t){let d=[...jobs];if(t=="high")d.sort((a,b)=>num(b.salary)-num(a.salary));if(t=="low")d.sort((a,b)=>num(a.salary)-num(b.salary));show(d);toast("✅ Sorted");}
-
-function openJob(id){let j=jobs.find(x=>x.id==id);$("detail").style.display="block";
-$("detail").innerHTML=`<button class="back" onclick="document.getElementById('detail').style.display='none'">←</button>
-<div class="big">${iconFor(j.category||j.title)}</div><div style="padding:18px;animation:fadeUp .4s">
-<div class="salary" style="font-size:27px">${j.salary} <small style="color:#999;font-size:14px">/month</small></div>
-<h2>${j.title}</h2><p class="stars">★★★★★ No reviews yet</p>
-<p>🏢 <b>${j.company}</b><br>📍 ${j.place}<br>📂 ${j.category||"General"}<br>✅ Free to apply, no charge</p>
-<h3>📋 Job Description</h3><p>${j.company} is hiring for ${j.title} in ${j.place}. Interested candidates can apply directly on WhatsApp.</p>
-<button class="ghost" onclick="toast('🚩 Reported. Thank you!')">🚩 Report Fake Job</button>
-<button class="danger" onclick="deleteJob('${j.id}')">🗑️ Delete This Job</button>
-</div><div class="detailBar">
-<button style="background:#ede9fe" onclick="saveJob('${j.id}')">${saved.includes(j.id)?"❤️ Saved":"🤍 Save"}</button>
-<a style="background:#25D366;color:white" href="https://wa.me/977${j.phone}?text=Hello, I want to apply for ${j.title}">💬 Chat</a>
-<button style="background:linear-gradient(90deg,#6d28d9,#0d9488);color:white" onclick="applyJob('${j.id}')">Apply →</button></div>`;}
-async function deleteJob(id){if(!confirm("Delete this job?"))return;try{await db.collection("jobs").doc(id).delete();$("detail").style.display="none";toast("🗑️ Job deleted");}catch(e){toast("⚠️ Could not delete");}}
-function saveJob(id){saved.includes(id)?saved=saved.filter(x=>x!=id):saved.push(id);localStorage.setItem("saved",JSON.stringify(saved));updateCart();openJob(id);toast("❤️ Saved");}
-function applyJob(id){let j=jobs.find(x=>x.id==id);if(!apps.find(a=>a.id==id)){apps.push({...j,status:"Applied ✅"});localStorage.setItem("apps",JSON.stringify(apps));}
-location.href=`https://wa.me/977${j.phone}?text=Hello, I want to apply for ${j.title}`;}
-function updateCart(){$("cartBadge").innerText=saved.length;$("coins").innerText=coin;$("coins2").innerText=coin;
-let d=jobs.filter(j=>saved.includes(j.id));$("savedList").innerHTML=d.length?d.map(card).join(""):"<div class='empty'>❤️ No saved jobs</div>";
-$("appList").innerHTML=apps.length?apps.map(a=>`<div class="card"><b>${a.title}</b><br>${a.company} • ${a.place}<br><span style="color:green">${a.status}</span></div>`).join(""):"<p style='text-align:center;color:#777'>No applications yet</p>";}
-function claim(b){b.innerText="Claimed ✅";b.disabled=true;toast("🎟️ Voucher claimed");}
-
-async function postJob(){
-let ph=$("pPhone").value.replace(/\D/g,""),title=$("pTitle").value.trim();
-if(title.length<5)return $("postMsg").innerText="⚠️ Write a proper job title";
-if(!validPhone(ph))return $("postMsg").innerText="⚠️ Enter a real number starting with 97 or 98 (10 digits)";
-if($("pSalary").value&&!num($("pSalary").value))return $("postMsg").innerText="⚠️ Salary must be numbers only";
-if(jobs.some(j=>j.phone==ph&&j.title.toLowerCase()==title.toLowerCase()))return $("postMsg").innerText="⚠️ This job is already posted";
-$("postMsg").innerText="⏳ Publishing...";
-await db.collection("jobs").add({category:$("pCategory").value,title:title,company:$("pCompany").value||"Job Bazar Nepal",place:$("pPlace").value||"Nepal",salary:$("pSalary").value?"Rs. "+num($("pSalary").value).toLocaleString():"Negotiable",phone:ph,time:Date.now()});
-$("pTitle").value=$("pCompany").value=$("pPlace").value=$("pSalary").value=$("pPhone").value="";$("postMsg").innerText="";showPage('home');toast("✅ Job published");}
-
-function showProfile(){
-let p=JSON.parse(localStorage.getItem("profile")||"null");
-if(p&&p.name){$("profileForm").style.display="none";$("profileView").style.display="block";
-$("avatar").innerText=p.name.trim()[0].toUpperCase();$("vName").innerText=p.name;
-$("vPhone").innerText=p.phone||"-";$("vAddress").innerText=p.address||"-";$("vSkill").innerText=p.skill||"-";
-$("uName").value=p.name;$("uPhone").value=p.phone||"";$("uAddress").value=p.address||"";$("uSkill").value=p.skill||"";}
-else{$("profileForm").style.display="block";$("profileView").style.display="none";}
-$("coins2").innerText=coin;}
-function saveProfile(){
-let n=$("uName").value.trim();
-if(n.length<3)return $("msg").innerText="⚠️ Enter your full name";
-if(!validPhone($("uPhone").value))return $("msg").innerText="⚠️ Enter a real 10 digit number starting with 97 or 98";
-if(!$("uSkill").value)return $("msg").innerText="⚠️ Please select your skill";
-localStorage.setItem("profile",JSON.stringify({name:n,phone:$("uPhone").value,address:$("uAddress").value,skill:$("uSkill").value}));
-$("msg").innerText="";showProfile();toast("✅ Account saved");}
-function editProfile(){$("profileView").style.display="none";$("profileForm").style.display="block";}
-function logout(){localStorage.removeItem("profile");$("uName").value=$("uPhone").value=$("uAddress").value="";$("uSkill").value="";showProfile();toast("🚪 Logged out");}
-
-function showPage(id){$("detail").style.display="none";document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));$(id).classList.add("active");
-document.querySelectorAll("nav div").forEach(n=>n.classList.remove("on"));let n=$("n-"+id);if(n)n.classList.add("on");
-if(id=="profile")showProfile();updateCart();window.scrollTo(0,0);}
-showProfile();updateCart();
-</script>
+<audio id="song" src="jhimjhim.mp3" preload="auto"></audio>
+<script src="script.js"></script>
 </body>
 </html>
