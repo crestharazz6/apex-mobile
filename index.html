@@ -1,26 +1,71 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JHIM JHIM</title>
-<link rel="stylesheet" href="style.css">
+<title>WiFi vs Pyar</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#000;height:100vh;display:flex;justify-content:center;align-items:center;color:#fff;overflow:hidden}
+.screen{width:min(100vw,56.25vh);aspect-ratio:9/16;background:linear-gradient(#1b2a4a,#0d1526);position:relative;overflow:hidden;text-align:center}
+.city{position:absolute;bottom:0;left:0;right:0;height:28%;background:#0a0f1c}
+.big{position:absolute;top:7%;left:0;right:0;font-size:clamp(28px,8vw,44px);font-weight:900;color:#ffd23f;text-shadow:3px 3px 0 #000;padding:0 15px}
+.stage{position:absolute;bottom:24%;left:0;right:0;display:flex;justify-content:center;align-items:flex-end;gap:35px}
+.boy{width:90px}
+.obj{width:110px;height:110px;background:#fff;color:#000;border-radius:18px;display:flex;justify-content:center;align-items:center;font-size:22px;font-weight:900;border:4px solid #000;padding:10px}
+.obj.red{background:#ff4f4f;color:#fff}
+.sub{position:absolute;bottom:7%;left:0;right:0;padding:0 22px;font-size:clamp(19px,5.5vw,27px);font-weight:800;line-height:1.45;text-shadow:2px 2px 0 #000}
+.anim{animation:simple .5s ease both}
+@keyframes simple{from{opacity:0;transform:translateY(25px)}to{opacity:1;transform:translateY(0)}}
+button{position:fixed;bottom:18px;background:#fff;color:#000;border:none;padding:12px 34px;border-radius:30px;font-size:16px;font-weight:800;cursor:pointer;z-index:5}
+</style>
 </head>
 <body>
 
 <div class="screen">
-  <div id="sceneText" class="text"></div>
-  <div id="subText" class="sub"></div>
+  <div class="city"></div>
+  <div id="big" class="big">वाईफाई vs प्यार</div>
+  <div class="stage">
+    <svg class="boy" viewBox="0 0 100 180">
+      <circle cx="50" cy="28" r="24" fill="#f2c29b" stroke="#000" stroke-width="4"/>
+      <circle cx="42" cy="26" r="3" fill="#000"/><circle cx="58" cy="26" r="3" fill="#000"/>
+      <path id="mouth" d="M40 40 Q50 48 60 40" stroke="#000" stroke-width="4" fill="none"/>
+      <rect x="28" y="55" width="44" height="58" rx="8" fill="#ff7a1a" stroke="#000" stroke-width="4"/>
+      <path d="M28 72 L8 100 M72 72 L92 100" stroke="#000" stroke-width="7" stroke-linecap="round"/>
+      <path d="M40 113 L34 165 M60 113 L68 165" stroke="#222" stroke-width="10" stroke-linecap="round"/>
+    </svg>
+    <div id="obj" class="obj">WiFi</div>
+  </div>
+  <div id="sub" class="sub">Play दबाओ</div>
 </div>
+<button onclick="play()">Play</button>
 
-<div class="controls">
-  <button onclick="playAnim()">Play</button>
-  <button onclick="pauseAnim()">Pause</button>
-  <button onclick="restartAnim()">Restart</button>
-</div>
-<div class="progress"><div id="bar"></div></div>
+<script>
+const scenes=[
+ {big:"ठीक हो जाता है!",obj:"WiFi",red:0,sad:0,sub:"वाईफाई स्लो हो जाए, तो राउटर रिस्टार्ट करने से ठीक हो जाता है!",d:4000},
+ {big:"ठीक हो जाता है!",obj:"Mobile",red:0,sad:0,sub:"मोबाइल हैंग हो जाए, तो रिस्टार्ट करने से ठीक हो जाता है!",d:4000},
+ {big:"ठीक हो जाता है!",obj:"Game",red:0,sad:0,sub:"गेम लैग हो जाए, तो दोबारा खेलने से ठीक हो जाता है!",d:4000},
+ {big:"लेकिन मेरे भाई...",obj:"Seen",red:1,sad:1,sub:"लेकिन मेरे भाई...",d:2500},
+ {big:"सीन!",obj:"Seen",red:1,sad:1,sub:"एक बार प्यार में 'सीन' करके रिप्लाई न आए, तो रिस्टार्ट भी काम नहीं करता!",d:5000},
+ {big:"Follow करो",obj:"",red:0,sad:0,sub:"ऐसे ही वीडियो के लिए फॉलो करो",d:3000},
+];
+let i=0,timer;
+const big=document.getElementById('big'),obj=document.getElementById('obj'),
+sub=document.getElementById('sub'),mouth=document.getElementById('mouth');
 
-<audio id="song" src="jhimjhim.mp3" preload="auto"></audio>
-<script src="script.js"></script>
+function show(){
+  if(i>=scenes.length)return;
+  const sc=scenes[i];
+  big.textContent=sc.big;
+  obj.textContent=sc.obj;
+  obj.style.display=sc.obj?"flex":"none";
+  obj.className="obj anim"+(sc.red?" red":"");
+  sub.textContent=sc.sub;
+  mouth.setAttribute("d",sc.sad?"M40 46 Q50 38 60 46":"M40 40 Q50 48 60 40");
+  [big,sub].forEach(e=>{e.classList.remove('anim');void e.offsetWidth;e.classList.add('anim')});
+  i++;timer=setTimeout(show,sc.d);
+}
+function play(){clearTimeout(timer);i=0;show();}
+</script>
 </body>
 </html>
