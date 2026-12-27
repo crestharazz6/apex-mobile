@@ -1,0 +1,23 @@
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif}
+body{background:linear-gradient(180deg,#1a1033,#3b1854,#7b2d5e);height:100vh;overflow:hidden;color:#fff}
+#rain{position:fixed;inset:0;pointer-events:none}
+.stage{height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px}
+.text{font-size:clamp(38px,10vw,84px);font-weight:800;line-height:1.15;text-shadow:0 0 25px #ff6bb5,0 5px 20px rgba(0,0,0,.5)}
+.text span{color:#ff8fc7}
+.sub{margin-top:16px;font-size:clamp(16px,4vw,24px);opacity:.9;letter-spacing:2px}
+.pop{animation:pop .7s ease both}
+.slideL{animation:slideL .8s ease both}
+.slideR{animation:slideR .8s ease both}
+.type{animation:fadeZoom 1.2s ease both}
+.shake{animation:shake .5s ease both,pop .7s ease both}
+@keyframes pop{0%{transform:scale(.5);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+@keyframes slideL{from{transform:translateX(-120px);opacity:0}to{transform:none;opacity:1}}
+@keyframes slideR{from{transform:translateX(120px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fadeZoom{from{transform:scale(1.4);opacity:0;filter:blur(10px)}to{transform:scale(1);opacity:1;filter:blur(0)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.controls{position:fixed;bottom:28px;left:0;right:0;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;padding:0 10px}
+.controls button{background:#ff4f9a;color:#fff;border:none;padding:12px 24px;border-radius:30px;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 5px 20px rgba(255,79,154,.5)}
+.progress{position:fixed;bottom:0;left:0;right:0;height:5px;background:rgba(255,255,255,.2)}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#ff4f9a,#6be4ff)}
+.heart{position:fixed;bottom:-30px;animation:floatUp 4s linear forwards;pointer-events:none}
+@keyframes floatUp{to{transform:translateY(-110vh) rotate(40deg);opacity:0}}
